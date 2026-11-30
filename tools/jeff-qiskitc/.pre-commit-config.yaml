@@ -5,6 +5,6 @@ repos:
       - id: clang-format
         types_or: [c++, c, cuda]
   - repo: https://github.com/cmakefmt/cmakefmt
-    rev: f804191816bf7e992bd8bad5e752d7e2338d280a # frozen: v2.3.2
+    rev: 803411d09d2b657f53ab183c66b170f4249411da # frozen: v2.4.0
     hooks:
       - id: cmakefmt-fix
