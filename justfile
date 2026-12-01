@@ -49,8 +49,8 @@ coverage-py:
 
 # Update the capnproto definitions.
 update-capnp:
-    # Always use the latest version of capnproto-rust
-    cargo binstall capnpc || cargo install capnpc
+    # Keep the generator compatible with the capnp runtime in Cargo.toml
+    cargo install capnpc --version 0.28.3 --locked
     # Copy the definition to the python package
     cp impl/capnp/jeff.capnp impl/py/src/jeff/data/jeff.capnp
     # Re-generate rust capnp files
