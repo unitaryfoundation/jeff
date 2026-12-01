@@ -100,7 +100,7 @@ jobs:
       matrix:
         # Stable is covered by `tests-stable-all-features`
         # Nightly is covered by `tests-nightly-coverage`
-        rust: ["1.86", beta]
+        rust: ["1.87", beta]
     name: tests (Rust ${{ matrix.rust }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
