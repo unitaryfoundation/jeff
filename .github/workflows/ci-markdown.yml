@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: rvben/rumdl@cf01e14c3191e771caaaf2e3d79e2f3cc556453d # v0.3.8
+      - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2
         with:
           version: 0.3.8
 
