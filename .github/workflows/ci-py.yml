@@ -14,7 +14,7 @@ on:
 env:
   SCCACHE_GHA_ENABLED: "true"
   # Pinned version for the uv package manager
-  UV_VERSION: "0.8.12"
+  UV_VERSION: "0.14.0"
   UV_FROZEN: 1
 
 jobs:
@@ -41,7 +41,7 @@ jobs:
 
     strategy:
       matrix:
-        python-version: ['3.11', '3.13']
+        python-version: ['3.11', '3.15']
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -76,7 +76,7 @@ jobs:
       matrix:
         python-version:
           - { py: '3.11', coverage: false }
-          - { py: '3.13', coverage: true }
+          - { py: '3.15', coverage: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
