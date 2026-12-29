@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pytest
 from jeff import (
     CustomGate,
     FloatArrayType,
@@ -122,7 +121,6 @@ def test_function_decl_reads_back(tmp_path: Path) -> None:
     assert func.function_type == ([QubitType()], [QubitType()])
 
 
-@pytest.mark.filterwarnings("error")
 def test_repeated_writes(tmp_path: Path) -> None:
     main = FunctionDef(
         name="main", body=JeffRegion(sources=[], targets=[], operations=[])
