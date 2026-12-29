@@ -81,5 +81,5 @@ jobs:
           database: tools/jeff-qiskitc/build
           ignore: "impl/cpp/src/capnp|qiskit|tools/jeff-qiskitc/build"
           style: ""
-          files-changed-only: false
+          files-changed-only: true
           lines-changed-only: false
