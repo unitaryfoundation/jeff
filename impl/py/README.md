@@ -6,8 +6,8 @@
   [py-version]: https://img.shields.io/pypi/pyversions/jeff-format
   [pypi]: https://img.shields.io/pypi/v/jeff-format
 
-The Python bindings for the `jeff` exchange format require Python 3.11 or later.
-See the [`jeff` project](https://github.com/unitaryfoundation/jeff) for more
+Python bindings for the `jeff` exchange format. See the
+[`jeff` project](https://github.com/unitaryfoundation/jeff) for more
 information.
 
 ## Recent Changes
