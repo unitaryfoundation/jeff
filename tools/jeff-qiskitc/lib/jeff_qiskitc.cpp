@@ -10,15 +10,10 @@
 #include <capnp/common.h>
 #include <capnp/message.h>
 #include <capnp/serialize.h>
+#include <fcntl.h>
 #include <kj/array.h>
 #include <kj/io.h>
 #include <qiskit.h>
-
-#ifdef __APPLE__
-#include <sys/fcntl.h>
-#else
-#include <fcntl.h>
-#endif
 
 #include <cerrno>
 #include <cstddef>

@@ -38,6 +38,9 @@ Checks: |
   -*-prefer-static-over-anonymous-namespace
 
 CheckOptions:
+  # On macOS, <fcntl.h> delegates to <sys/fcntl.h>.
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: 'sys/fcntl\.h'
   - key: readability-identifier-naming.ClassCase
     value: CamelCase
   - key: readability-identifier-naming.ConstantParameterCase
