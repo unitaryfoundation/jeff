@@ -37,6 +37,9 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.qiskitc == 'true' }}
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout jeff
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -70,3 +73,13 @@ jobs:
       - name: Run tests
         working-directory: tools/jeff-qiskitc/build
         run: ctest --output-on-failure
+
+      - name: Run clang-tidy
+        uses: cpp-linter/cpp-linter-action@46d05ea6b68daa020681bdfb943f96968bc447c1 # v3.1.0
+        with:
+          version: 23
+          database: tools/jeff-qiskitc/build
+          ignore: "impl/cpp/src/capnp|qiskit|tools/jeff-qiskitc/build"
+          style: ""
+          files-changed-only: false
+          lines-changed-only: false
