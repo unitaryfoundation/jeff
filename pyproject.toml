@@ -8,7 +8,7 @@ lint = [
     "ruff~=0.17.6",
     "mypy~=2.5",
     "nb-clean~=6.0.0",
-    "rumdl==0.3.8",
+    "rumdl==0.4.2",
 ]
 test = [
     "ipykernel~=6.29",
