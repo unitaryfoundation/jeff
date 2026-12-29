@@ -12,6 +12,8 @@
 #include <variant>
 #include <vector>
 
+namespace jeff_qiskitc {
+
 using WellKnownGateEntry = std::pair<jeff::WellKnownGate, QkGate>;
 inline constexpr auto WELL_KNOWN_GATES = std::to_array<WellKnownGateEntry>({
     {jeff::WellKnownGate::GPHASE, QkGate_GlobalPhase},
@@ -91,7 +93,9 @@ inline constexpr auto GATE_NAMES = std::to_array<GateNameEntry>({
     {"c3sx", QkGate_C3SX},
 });
 
-namespace jeff_to_qiskit {
+} // namespace jeff_qiskitc
+
+namespace jeff_qiskitc::to_qiskit {
 
 class WellKnownGate {
   public:
@@ -138,9 +142,9 @@ class QubitGate {
     std::variant<WellKnownGate, PauliProductRotationGate> sourceGate;
 };
 
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 // Converts a Qiskit gate parameter to the numeric value jeff stores. Symbolic (unbound)
 // parameters have no jeff equivalent and are rejected.
@@ -180,4 +184,4 @@ class PauliProductRotationGate {
     const QkPauliProductRotation* sourceGate;
 };
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff

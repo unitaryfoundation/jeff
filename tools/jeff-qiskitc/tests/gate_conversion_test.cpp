@@ -32,7 +32,7 @@
 #include <utility>
 #include <vector>
 
-namespace jeff_qiskitc_test {
+namespace jeff_qiskitc::test {
 namespace {
 
 std::string gateName(QkGate gate) {
@@ -631,7 +631,7 @@ TEST(ControlledUTest, ControlledJeffUHasThreeParameters) {
 
     uint32_t qubits = 0;
     uint32_t params = 0;
-    jeff_to_qiskit::WellKnownGate(gate.asReader()).operandCounts(&qubits, &params);
+    to_qiskit::WellKnownGate(gate.asReader()).operandCounts(&qubits, &params);
 
     EXPECT_EQ(qubits, 2U);
     EXPECT_EQ(params, 3U);
@@ -924,4 +924,4 @@ TEST(GlobalPhaseTest, PhasesAddUp) {
 }
 
 } // namespace
-} // namespace jeff_qiskitc_test
+} // namespace jeff_qiskitc::test

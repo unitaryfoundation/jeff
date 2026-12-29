@@ -13,7 +13,7 @@
 #include <span>
 #include <variant>
 
-namespace jeff_to_qiskit {
+namespace jeff_qiskitc::to_qiskit {
 
 struct ResourceCount {
     uint32_t qubits = 0;
@@ -121,9 +121,9 @@ class Op {
     std::variant<QubitOp, FloatOp, IntOp> operation;
 };
 
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 class FloatOp {
   public:
@@ -233,4 +233,4 @@ class Op {
     std::variant<WellKnownOp, PPROp, MeasureNdOp> operation;
 };
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff

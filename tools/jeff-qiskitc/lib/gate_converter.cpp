@@ -16,7 +16,7 @@
 #include <variant>
 #include <vector>
 
-namespace jeff_to_qiskit {
+namespace jeff_qiskitc::to_qiskit {
 
 namespace {
 // QkCircuit has no notion of gate powers, and expanding them would change the structure of the
@@ -25,7 +25,7 @@ namespace {
 void rejectPower(jeff::QubitGate::Reader gate, const char* context) {
     uint8_t power = gate.getPower() == 0 ? 1 : gate.getPower();
     if (power != 1) {
-        jeff_qiskitc::fail("{}: gates with power {} are not supported", context, power);
+        fail("{}: gates with power {} are not supported", context, power);
     }
 }
 } // namespace
@@ -36,8 +36,7 @@ void WellKnownGate::operandCounts(uint32_t* numQubits, uint32_t* numParams) cons
     rejectPower(sourceGate, "WellKnownGate::operandCounts");
     QkGate qkGate{};
     if (!toGate(&qkGate)) {
-        jeff_qiskitc::fail(
-            "WellKnownGate::operandCounts: unrecognized wellKnown value or no matching QkGate");
+        fail("WellKnownGate::operandCounts: unrecognized wellKnown value or no matching QkGate");
     }
     QkGate baseGate{};
     uncontrolledGate(&baseGate);
@@ -102,19 +101,18 @@ void WellKnownGate::emit(QkCircuit* circuit, std::vector<uint32_t> qubits,
     rejectPower(sourceGate, "WellKnownGate::emit");
     QkGate qkGate{};
     if (!toGate(&qkGate)) {
-        jeff_qiskitc::fail(
-            "WellKnownGate::emit: unrecognized wellKnown value or no matching QkGate");
+        fail("WellKnownGate::emit: unrecognized wellKnown value or no matching QkGate");
     }
 
     if (qubits.size() != qk_gate_num_qubits(qkGate)) {
-        jeff_qiskitc::fail("WellKnownGate::emit: expected {} qubits for this QkGate, got {}",
-                           qk_gate_num_qubits(qkGate), qubits.size());
+        fail("WellKnownGate::emit: expected {} qubits for this QkGate, got {}",
+             qk_gate_num_qubits(qkGate), qubits.size());
     }
     QkGate baseGate{};
     uncontrolledGate(&baseGate);
     if (params.size() != qk_gate_num_params(baseGate)) {
-        jeff_qiskitc::fail("WellKnownGate::emit: expected {} params for this gate, got {}",
-                           qk_gate_num_params(baseGate), params.size());
+        fail("WellKnownGate::emit: expected {} params for this gate, got {}",
+             qk_gate_num_params(baseGate), params.size());
     }
 
     applyAdjoint(params);
@@ -146,8 +144,8 @@ PauliProductRotationGate::PauliProductRotationGate(jeff::QubitGate::Reader gate)
 
 void PauliProductRotationGate::operandCounts(uint32_t* numQubits, uint32_t* numParams) const {
     if (sourceGate.getControlQubits() != 0) {
-        jeff_qiskitc::fail("PauliProductRotationGate::operandCounts: controlled Pauli product "
-                           "rotation has no QkCircuit equivalent");
+        fail("PauliProductRotationGate::operandCounts: controlled Pauli product "
+             "rotation has no QkCircuit equivalent");
     }
     rejectPower(sourceGate, "PauliProductRotationGate::operandCounts");
     *numQubits = sourceGate.getPpr().getPauliString().size();
@@ -157,13 +155,13 @@ void PauliProductRotationGate::operandCounts(uint32_t* numQubits, uint32_t* numP
 void PauliProductRotationGate::emit(QkCircuit* circuit, const std::vector<uint32_t>& qubits,
                                     const std::vector<double>& params) const {
     if (sourceGate.getControlQubits() != 0) {
-        jeff_qiskitc::fail("PauliProductRotationGate::emit: controlled Pauli product rotation "
-                           "has no QkCircuit equivalent");
+        fail("PauliProductRotationGate::emit: controlled Pauli product rotation "
+             "has no QkCircuit equivalent");
     }
     if (params.size() != 1) {
-        jeff_qiskitc::fail("PauliProductRotationGate::emit: expected exactly 1 param (the "
-                           "rotation angle), got {}",
-                           params.size());
+        fail("PauliProductRotationGate::emit: expected exactly 1 param (the "
+             "rotation angle), got {}",
+             params.size());
     }
 
     rejectPower(sourceGate, "PauliProductRotationGate::emit");
@@ -177,9 +175,8 @@ void PauliProductRotationGate::emit(QkCircuit* circuit, const std::vector<uint32
 
     auto pauliString = sourceGate.getPpr().getPauliString();
     if (qubits.size() != pauliString.size()) {
-        jeff_qiskitc::fail(
-            "PauliProductRotationGate::emit: expected {} qubits for this ppr, got {}",
-            pauliString.size(), qubits.size());
+        fail("PauliProductRotationGate::emit: expected {} qubits for this ppr, got {}",
+             pauliString.size(), qubits.size());
     }
     auto z = kj::heapArray<bool>(pauliString.size());
     auto x = kj::heapArray<bool>(pauliString.size());
@@ -209,7 +206,7 @@ QubitGate::QubitGate(jeff::QubitGate::Reader gate)
           if (gate.isPpr()) {
               return PauliProductRotationGate(gate);
           }
-          jeff_qiskitc::fail("QubitGate: unhandled gate (custom gate, not wellKnown or ppr)");
+          fail("QubitGate: unhandled gate (custom gate, not wellKnown or ppr)");
       }()) {}
 
 void QubitGate::operandCounts(uint32_t* numQubits, uint32_t* numParams) const {
@@ -221,9 +218,9 @@ void QubitGate::emit(QkCircuit* circuit, std::vector<uint32_t> qubits,
     std::visit([&](const auto& g) { g.emit(circuit, std::move(qubits), std::move(params)); },
                sourceGate);
 }
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 double readParam(const QkParam* param, const char* context) {
     // qk_param_as_real returns NAN for parameters with unbound symbols. Qiskit 2.5 has no
@@ -231,7 +228,7 @@ double readParam(const QkParam* param, const char* context) {
     // parameter, so both are rejected.
     double value = qk_param_as_real(param);
     if (std::isnan(value)) {
-        jeff_qiskitc::fail("{}: symbolic parameters are not supported", context);
+        fail("{}: symbolic parameters are not supported", context);
     }
     return value;
 }
@@ -252,7 +249,7 @@ double WellKnownGate::controlPhase(std::span<const QkParam* const> params) const
     if (sourceGate != QkGate_CU) {
         return 0.0;
     }
-    return readParam(params[3], "qiskit_to_jeff::WellKnownGate::controlPhase");
+    return readParam(params[3], "to_jeff::WellKnownGate::controlPhase");
 }
 
 bool WellKnownGate::toGate(jeff::QubitGate::Builder gate) const {
@@ -289,7 +286,7 @@ bool WellKnownGate::toGate(jeff::QubitGate::Builder gate) const {
 void WellKnownGate::emit(jeff::Op::Builder op) const {
     jeff::QubitGate::Builder gateBuilder = op.getInstruction().initQubit().initGate();
     if (!toGate(gateBuilder)) {
-        jeff_qiskitc::fail("WellKnownGate::emit: QkGate has no jeff wellKnown equivalent");
+        fail("WellKnownGate::emit: QkGate has no jeff wellKnown equivalent");
     }
 
     // Qiskit orders a controlled gate's qubits as {controls..., targets...};
@@ -325,7 +322,7 @@ PauliProductRotationGate::PauliProductRotationGate(const QkPauliProductRotation&
 
 double PauliProductRotationGate::angle() const {
     // Qiskit's ppr is exp(-iθ/2·P), jeff's is exp(iθP).
-    return -readParam(sourceGate->angle, "qiskit_to_jeff::PauliProductRotationGate::angle") / 2.0;
+    return -readParam(sourceGate->angle, "to_jeff::PauliProductRotationGate::angle") / 2.0;
 }
 
 void PauliProductRotationGate::emit(jeff::Op::Builder op) const {
@@ -352,4 +349,4 @@ void PauliProductRotationGate::emit(jeff::Op::Builder op) const {
     gate.setPower(1);
 }
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff

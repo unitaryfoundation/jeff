@@ -25,22 +25,23 @@
 #include <vector>
 
 QkCircuit* jeffToQiskitC(jeff::Module::Reader mod) {
+    namespace to_qiskit = jeff_qiskitc::to_qiskit;
+
     jeff::Function::Reader fn = mod.getFunctions()[mod.getEntrypoint()];
     jeff::Function::Definition::Reader def = fn.getDefinition();
     jeff::Region::Reader body = def.getBody();
 
-    jeff_to_qiskit::ValueMap values(def.getValues().size());
+    to_qiskit::ValueMap values(def.getValues().size());
 
     uint32_t numQubits = 0;
-    jeff_to_qiskit::walkJeffOps(body, [&](jeff::Op::Reader op) {
-        numQubits += jeff_to_qiskit::Op(op).resourceCount().qubits;
-    });
-    uint32_t numClbits = jeff_to_qiskit::assignClbits(def, values);
+    to_qiskit::walkJeffOps(
+        body, [&](jeff::Op::Reader op) { numQubits += to_qiskit::Op(op).resourceCount().qubits; });
+    uint32_t numClbits = to_qiskit::assignClbits(def, values);
 
     QkCircuit* circuit = qk_circuit_new(numQubits, numClbits);
 
-    jeff_to_qiskit::walkJeffOps(
-        body, [&](jeff::Op::Reader op) { jeff_to_qiskit::Op(op).build(circuit, values); });
+    to_qiskit::walkJeffOps(body,
+                           [&](jeff::Op::Reader op) { to_qiskit::Op(op).build(circuit, values); });
 
     return circuit;
 }
@@ -57,17 +58,19 @@ kj::AutoCloseFd openFile(const std::string& path, int flags, const char* context
 }
 
 void buildQiskitCToJeffMessage(const QkCircuit* circuit, capnp::MessageBuilder& message) {
+    namespace to_jeff = jeff_qiskitc::to_jeff;
+
     uint32_t numQubits = qk_circuit_num_qubits(circuit);
     uint32_t numClbits = qk_circuit_num_clbits(circuit);
     size_t numInstructions = qk_circuit_num_instructions(circuit);
 
-    std::deque<qiskit_to_jeff::Op> ops;
+    std::deque<to_jeff::Op> ops;
     std::vector<bool> measured(numClbits, false);
 
     uint32_t numValues = numQubits; // one alloc-produced Value per qubit
     uint32_t numOps = numQubits;    // one alloc Op per qubit
     for (size_t i = 0; i < numInstructions; i++) {
-        qiskit_to_jeff::Op& op = ops.emplace_back(circuit, i);
+        to_jeff::Op& op = ops.emplace_back(circuit, i);
         numValues += op.numJeffValues();
         numOps += op.numJeffOps();
         if (std::optional<uint32_t> clbit = op.measuredClbit()) {
@@ -86,11 +89,11 @@ void buildQiskitCToJeffMessage(const QkCircuit* circuit, capnp::MessageBuilder& 
     numOps += static_cast<uint32_t>(unmeasuredClbits.size());
 
     QkParam* globalPhaseParam = qk_circuit_global_phase(circuit);
-    double globalPhase = qiskit_to_jeff::readParam(globalPhaseParam, "qiskitCToJeff: global phase");
+    double globalPhase = to_jeff::readParam(globalPhaseParam, "qiskitCToJeff: global phase");
     qk_param_free(globalPhaseParam);
     if (globalPhase != 0.0) {
-        numValues += qiskit_to_jeff::GlobalPhaseOp::numJeffValues();
-        numOps += qiskit_to_jeff::GlobalPhaseOp::numJeffOps();
+        numValues += to_jeff::GlobalPhaseOp::numJeffValues();
+        numOps += to_jeff::GlobalPhaseOp::numJeffOps();
     }
 
     jeff::Module::Builder mod = message.initRoot<jeff::Module>();
@@ -111,21 +114,21 @@ void buildQiskitCToJeffMessage(const QkCircuit* circuit, capnp::MessageBuilder& 
     auto operations = body.initOperations(numOps);
 
     auto valuesList = def.initValues(numValues);
-    qiskit_to_jeff::ValueMap valueMap(valuesList, numQubits, numClbits);
+    to_jeff::ValueMap valueMap(valuesList, numQubits, numClbits);
 
     uint32_t opIdx = 0;
     for (uint32_t q = 0; q < numQubits; q++) {
-        qiskit_to_jeff::AllocOp(q).build(operations[opIdx++], valueMap);
+        to_jeff::AllocOp(q).build(operations[opIdx++], valueMap);
     }
     for (uint32_t c : unmeasuredClbits) {
-        qiskit_to_jeff::ClbitInitOp(c).build(operations[opIdx++], valueMap);
+        to_jeff::ClbitInitOp(c).build(operations[opIdx++], valueMap);
     }
     if (globalPhase != 0.0) {
-        qiskit_to_jeff::GlobalPhaseOp(globalPhase).build(operations, opIdx, valueMap);
-        opIdx += qiskit_to_jeff::GlobalPhaseOp::numJeffOps();
+        to_jeff::GlobalPhaseOp(globalPhase).build(operations, opIdx, valueMap);
+        opIdx += to_jeff::GlobalPhaseOp::numJeffOps();
     }
 
-    for (const qiskit_to_jeff::Op& op : ops) {
+    for (const to_jeff::Op& op : ops) {
         op.build(operations, opIdx, valueMap);
         opIdx += op.numJeffOps();
     }

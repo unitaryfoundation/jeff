@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace jeff_qiskitc_test {
+namespace jeff_qiskitc::test {
 namespace {
 
 class CircuitRoundTripTest : public ::testing::TestWithParam<CircuitCase> {};
@@ -277,4 +277,4 @@ TEST(ClassicalBitDeathTest, RejectsClbitReturnedTwice) {
 }
 
 } // namespace
-} // namespace jeff_qiskitc_test
+} // namespace jeff_qiskitc::test

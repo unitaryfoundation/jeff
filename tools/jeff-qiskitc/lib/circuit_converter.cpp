@@ -17,7 +17,7 @@
 #include <variant>
 #include <vector>
 
-namespace jeff_to_qiskit {
+namespace jeff_qiskitc::to_qiskit {
 
 namespace {
 constexpr uint32_t UNASSIGNED = std::numeric_limits<uint32_t>::max();
@@ -60,9 +60,9 @@ uint32_t assignClbits(jeff::Function::Definition::Reader def, ValueMap& values) 
             continue;
         }
         if (targetClbit.at(value) != UNASSIGNED) {
-            jeff_qiskitc::fail("jeff_to_qiskit::assignClbits: int(1) value {} is returned more "
-                               "than once, but a measurement can only write one clbit",
-                               value);
+            fail("to_qiskit::assignClbits: int(1) value {} is returned more "
+                 "than once, but a measurement can only write one clbit",
+                 value);
         }
         targetClbit.at(value) = numClbits++;
     }
@@ -79,8 +79,8 @@ uint32_t assignClbits(jeff::Function::Definition::Reader def, ValueMap& values) 
 
         if (instr.isInt() && instr.getInt().isConst1() && instr.getInt().getConst1() &&
             targetClbit.at(outputs[0]) != UNASSIGNED) {
-            jeff_qiskitc::fail("jeff_to_qiskit::assignClbits: a clbit returned as the constant 1 "
-                               "has no Qiskit equivalent");
+            fail("to_qiskit::assignClbits: a clbit returned as the constant 1 "
+                 "has no Qiskit equivalent");
         }
 
         if (instr.isQubit() && instr.getQubit().isAlloc()) {
@@ -176,7 +176,7 @@ QubitOp::QubitOp(jeff::Op::Reader jeffOp)
           if (qubitOp.isGate()) {
               return GateOp(jeffOp);
           }
-          jeff_qiskitc::fail("QubitOp: unhandled QubitOp kind");
+          fail("QubitOp: unhandled QubitOp kind");
       }()) {}
 
 void QubitOp::build(QkCircuit* circuit, ValueMap& values) const {
@@ -197,8 +197,7 @@ void FloatOp::build(QkCircuit* /*unused*/, ValueMap& values) const {
     } else if (floatOp.isConst64()) {
         value = floatOp.getConst64();
     } else {
-        jeff_qiskitc::fail(
-            "FloatOp::build: unhandled FloatOp kind (only const32/const64 are supported)");
+        fail("FloatOp::build: unhandled FloatOp kind (only const32/const64 are supported)");
     }
     values.recordFloat(sourceOp.getOutputs()[0], value);
 }
@@ -207,7 +206,7 @@ IntOp::IntOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
 void IntOp::build(QkCircuit* /*unused*/, ValueMap& /*unused*/) const {
     if (!sourceOp.getInstruction().getInt().isConst1()) {
-        jeff_qiskitc::fail("IntOp::build: unhandled IntOp kind (only const1 is supported)");
+        fail("IntOp::build: unhandled IntOp kind (only const1 is supported)");
     }
 }
 
@@ -223,7 +222,7 @@ Op::Op(jeff::Op::Reader jeffOp)
           if (instr.isInt()) {
               return IntOp(jeffOp);
           }
-          jeff_qiskitc::fail("Op: unhandled instruction kind");
+          fail("Op: unhandled instruction kind");
       }()) {}
 
 void Op::build(QkCircuit* circuit, ValueMap& values) const {
@@ -234,9 +233,9 @@ ResourceCount Op::resourceCount() const {
     return std::visit([](const auto& op) { return op.resourceCount(); }, operation);
 }
 
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 FloatOp::FloatOp(double value) : constant(value) {}
 
@@ -306,8 +305,7 @@ WellKnownOp::WellKnownOp(const QkCircuitInstruction& inst)
     : qubits(inst.qubits, inst.num_qubits), params(inst.params, inst.num_params), qkGate([&] {
           const auto* qkGateIt = std::ranges::find(GATE_NAMES, inst.name, &GateNameEntry::first);
           if (qkGateIt == GATE_NAMES.end()) {
-              jeff_qiskitc::fail("qiskit_to_jeff::WellKnownOp: unrecognized gate name \"{}\"",
-                                 inst.name);
+              fail("to_jeff::WellKnownOp: unrecognized gate name \"{}\"", inst.name);
           }
           return qkGateIt->second;
       }()) {}
@@ -339,7 +337,7 @@ void WellKnownOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opSt
     }
 
     for (uint32_t i = 0; i < numParams; i++) {
-        uint32_t v = FloatOp(readParam(params[i], "qiskit_to_jeff::WellKnownOp::build"))
+        uint32_t v = FloatOp(readParam(params[i], "to_jeff::WellKnownOp::build"))
                          .build(operations, opStart + i, values);
         op.getInputs().set(numQubits + i, v);
     }
@@ -425,7 +423,7 @@ Op::Op(const QkCircuit* circuit, size_t index)
           if (kind == QkOperationKind_Measure) {
               return MeasureNdOp(instruction);
           }
-          jeff_qiskitc::fail("qiskit_to_jeff::Op: unhandled QkOperationKind");
+          fail("to_jeff::Op: unhandled QkOperationKind");
       }()) {}
 
 Op::~Op() { qk_circuit_instruction_clear(&instruction); }
@@ -450,4 +448,4 @@ std::optional<uint32_t> Op::measuredClbit() const {
     return std::nullopt;
 }
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff

@@ -22,7 +22,7 @@
 #include <functional>
 #include <string>
 
-namespace jeff_qiskitc_test {
+namespace jeff_qiskitc::test {
 namespace {
 
 class FileRoundTripTest : public ::testing::TestWithParam<CircuitCase> {
@@ -59,4 +59,4 @@ INSTANTIATE_TEST_SUITE_P(Circuits, FileRoundTripTest, ::testing::ValuesIn(circui
                          circuitCaseName);
 
 } // namespace
-} // namespace jeff_qiskitc_test
+} // namespace jeff_qiskitc::test

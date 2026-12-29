@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace jeff_qiskitc_test {
+namespace jeff_qiskitc::test {
 
 // QkCircuit/QkCircuitInstruction are C handles that must be released
 // explicitly. GoogleTest's ASSERT_* macros return early from the test body,
@@ -223,4 +223,4 @@ inline void expectSameCircuit(const QkCircuit* original, const QkCircuit* roundt
     }
 }
 
-} // namespace jeff_qiskitc_test
+} // namespace jeff_qiskitc::test

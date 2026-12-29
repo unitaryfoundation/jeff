@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace jeff_to_qiskit {
+namespace jeff_qiskitc::to_qiskit {
 
 class ValueMap {
   public:
@@ -36,9 +36,9 @@ class ValueMap {
     uint32_t nextQubitIndex = 0;
 };
 
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 class ValueMap {
   public:
@@ -65,4 +65,4 @@ class ValueMap {
     uint32_t nextValue = 0;
 };
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff

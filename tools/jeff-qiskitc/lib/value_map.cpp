@@ -15,7 +15,7 @@ namespace {
 constexpr uint32_t UNSET = std::numeric_limits<uint32_t>::max();
 } // namespace
 
-namespace jeff_to_qiskit {
+namespace jeff_qiskitc::to_qiskit {
 
 ValueMap::ValueMap(size_t numValues)
     : valueToQubit(numValues), valueToClbit(numValues, UNSET), valueToFloat(numValues) {}
@@ -29,7 +29,7 @@ void ValueMap::recordQubit(uint32_t value, uint32_t qubit) { valueToQubit.at(val
 uint32_t ValueMap::resolveClbit(uint32_t value) const {
     uint32_t clbit = valueToClbit.at(value);
     if (clbit == UNSET) {
-        jeff_qiskitc::fail("jeff_to_qiskit::ValueMap::resolveClbit: no clbit for value {}", value);
+        fail("to_qiskit::ValueMap::resolveClbit: no clbit for value {}", value);
     }
     return clbit;
 }
@@ -40,9 +40,9 @@ void ValueMap::recordFloat(uint32_t value, double f) { valueToFloat.at(value) = 
 
 double ValueMap::resolveFloat(uint32_t value) const { return valueToFloat.at(value); }
 
-} // namespace jeff_to_qiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace qiskit_to_jeff {
+namespace jeff_qiskitc::to_jeff {
 
 ValueMap::ValueMap(capnp::List<jeff::Value>::Builder values, uint32_t numQubits, uint32_t numClbits)
     : valueList(values), qubitToValue(numQubits), clbitToValue(numClbits, UNSET) {}
@@ -72,7 +72,7 @@ void ValueMap::recordQubit(uint32_t qubit, uint32_t value) { qubitToValue.at(qub
 uint32_t ValueMap::resolveClbit(uint32_t clbit) const {
     uint32_t value = clbitToValue.at(clbit);
     if (value == UNSET) {
-        jeff_qiskitc::fail("qiskit_to_jeff::ValueMap::resolveClbit: no value for clbit {}", clbit);
+        fail("to_jeff::ValueMap::resolveClbit: no value for clbit {}", clbit);
     }
     return value;
 }
@@ -91,4 +91,4 @@ std::vector<uint32_t> ValueMap::targets() const {
     return result;
 }
 
-} // namespace qiskit_to_jeff
+} // namespace jeff_qiskitc::to_jeff
