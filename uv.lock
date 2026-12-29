@@ -17,7 +17,7 @@ members = [
 dev = [
     { name = "ipykernel", specifier = "~=6.29" },
     { name = "mypy", specifier = "~=2.4" },
-    { name = "nb-clean", specifier = "~=4.0.1" },
+    { name = "nb-clean", specifier = "~=6.0.0" },
     { name = "pre-commit", specifier = "~=4.3" },
     { name = "pytest", specifier = "~=9.2" },
     { name = "pytest-cov", specifier = "~=7.1" },
@@ -27,7 +27,7 @@ dev = [
 ]
 lint = [
     { name = "mypy", specifier = "~=2.4" },
-    { name = "nb-clean", specifier = "~=4.0.1" },
+    { name = "nb-clean", specifier = "~=6.0.0" },
     { name = "pre-commit", specifier = "~=4.3" },
     { name = "ruff", specifier = "~=0.17.6" },
     { name = "rumdl", specifier = "==0.3.8" },
@@ -1331,14 +1331,14 @@ wheels = [
 
 [[package]]
 name = "nb-clean"
-version = "4.0.1"
+version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nbformat" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/28/81/2ef0aaf3df03ec4146a92d62ce9b9533d368431791c7e5cb8e027068794a/nb_clean-4.0.1.tar.gz", hash = "sha256:f4af1bec3f25e7b18eb09024947bcc809efc97fd68bec482d219c304d850809f", size = 24170, upload-time = "2024-10-19T14:38:43.548Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/be/dd0d1c964fa8e2c645bb9298290c761c34b292ef4b2c113018f1b3c4cd90/nb_clean-4.0.1-py3-none-any.whl", hash = "sha256:6a673775523ad5ae18566bb0880012c169944a9357760dfcf993cdb14e2e5f82", size = 21355, upload-time = "2024-10-19T14:38:41.777Z" },
+    { url = "https://files.pythonhosted.org/packages/22/3b/ddf853fcb3028fa389279fc03f226177ba3882d7b38cd9d48dd2e714d4c9/nb_clean-6.0.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:a789d07b8a01b91f5dba9de5fbe5a97e56af0d3f9c3bcef593cd90fca5dc1dc2", size = 1138197, upload-time = "2026-11-02T08:21:21.673Z" },
+    { url = "https://files.pythonhosted.org/packages/29/31/b9dae5fe0c55f8eface6703d8f9b3db9627a218d05d10b805ac87f682012/nb_clean-6.0.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:66539bfbd8597ecf9380cb1d40c42e4d6bb38becce680e23fdec367ee272a6b7", size = 1071100, upload-time = "2026-11-02T08:21:23.527Z" },
+    { url = "https://files.pythonhosted.org/packages/60/78/e95165634bd8494be258e901bec3a878c98507394007deb99764157fa94c/nb_clean-6.0.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:60c34f6e29157f84b718cc1f905f9f7b07a88e0fab70726c96d27ef8b7523985", size = 1090579, upload-time = "2026-11-02T08:21:25.226Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/f8/8c254499ac68d02d190f32fad87bdac3288f464dc89b83b23f4f5267b783/nb_clean-6.0.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:088108b14dfc57df59e1fe0f9fcabf44bf402082fb7f4a399e9f8ea3acf0a59e", size = 1186299, upload-time = "2026-11-02T08:21:26.658Z" },
+    { url = "https://files.pythonhosted.org/packages/54/25/fbef6225b3fc17364479148b60ed7962bfff295b2b8830006aeefd7cbca1/nb_clean-6.0.0-py3-none-win_amd64.whl", hash = "sha256:f761e9539c7bdd5321a368a29a64e7c9674fa10fffb96f39a47de07ecfb6db9a", size = 1100006, upload-time = "2026-11-02T08:21:28.23Z" },
 ]
 
 [[package]]

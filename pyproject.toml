@@ -7,7 +7,7 @@ lint = [
     "pre-commit~=4.3",
     "ruff~=0.17.6",
     "mypy~=2.4",
-    "nb-clean~=4.0.1",
+    "nb-clean~=6.0.0",
     "rumdl==0.3.8",
 ]
 test = [
