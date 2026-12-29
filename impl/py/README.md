@@ -12,8 +12,7 @@ information.
 
 ## Recent Changes
 
-See [CHANGELOG][] for a list of changes. The minimum supported rust version will
-only change on major releases.
+See [CHANGELOG][] for a list of changes.
 
 ## Development
 
