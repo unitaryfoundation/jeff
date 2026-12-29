@@ -48,9 +48,6 @@ CheckOptions:
     value: CamelCase
   - key: readability-identifier-naming.FunctionCase
     value: camelBack
-  # GoogleTest finds custom printers by this name.
-  - key: readability-identifier-naming.FunctionIgnoredRegexp
-    value: "^PrintTo$"
   - key: readability-identifier-naming.GlobalConstantCase
     value: UPPER_CASE
   - key: readability-identifier-naming.IgnoreMainLikeFunctions

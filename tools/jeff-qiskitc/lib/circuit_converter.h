@@ -3,25 +3,27 @@
 #include "capnp/jeff.capnp.h"
 #include "value_map.h"
 
+#include <capnp/list.h>
 #include <qiskit.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <span>
 #include <variant>
-#include <vector>
 
-namespace JeffToQiskit {
+namespace jeff_to_qiskit {
 
 struct ResourceCount {
     uint32_t qubits = 0;
 };
 
-inline void walk_jeff_ops(jeff::Region::Reader body,
-                          const std::function<void(jeff::Op::Reader)>& fn) {
-    for (jeff::Op::Reader op : body.getOperations())
+inline void walkJeffOps(jeff::Region::Reader body,
+                        const std::function<void(jeff::Op::Reader)>& fn) {
+    for (jeff::Op::Reader op : body.getOperations()) {
         fn(op);
+    }
 }
 
 // Assigns a clbit to every measurement result in `def`'s body, records it in `values`, and
@@ -31,107 +33,107 @@ inline void walk_jeff_ops(jeff::Region::Reader body,
 // in order. A measurement whose result is not one of them goes into a clbit that a later
 // measurement overwrites (preferring one on the same qubit), or into an extra scratch clbit
 // after the target clbits if there is none.
-uint32_t assign_clbits(jeff::Function::Definition::Reader def, ValueMap& values);
+uint32_t assignClbits(jeff::Function::Definition::Reader def, ValueMap& values);
 
 class GateOp {
   public:
-    GateOp(jeff::Op::Reader jeff_op);
+    explicit GateOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const { return {}; }
+    [[nodiscard]] static ResourceCount resourceCount() { return {}; }
 
   private:
-    jeff::Op::Reader jeff_op_;
+    jeff::Op::Reader sourceOp;
 };
 
 class AllocOp {
   public:
-    AllocOp(jeff::Op::Reader jeff_op);
+    explicit AllocOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const { return {1}; }
+    [[nodiscard]] static ResourceCount resourceCount() { return {1}; }
 
   private:
-    jeff::Op::Reader jeff_op_;
+    jeff::Op::Reader sourceOp;
 };
 
 class MeasureNdOp {
   public:
-    MeasureNdOp(jeff::Op::Reader jeff_op);
+    explicit MeasureNdOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const { return {}; }
+    [[nodiscard]] static ResourceCount resourceCount() { return {}; }
 
   private:
-    jeff::Op::Reader jeff_op_;
+    jeff::Op::Reader sourceOp;
 };
 
 class QubitOp {
   public:
-    QubitOp(jeff::Op::Reader jeff_op);
+    explicit QubitOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const;
+    [[nodiscard]] ResourceCount resourceCount() const;
 
   private:
-    std::variant<AllocOp, MeasureNdOp, GateOp> qubit_op_;
+    std::variant<AllocOp, MeasureNdOp, GateOp> operation;
 };
 
 class FloatOp {
   public:
-    FloatOp(jeff::Op::Reader jeff_op);
+    explicit FloatOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const { return {}; }
+    [[nodiscard]] static ResourceCount resourceCount() { return {}; }
 
   private:
-    jeff::Op::Reader jeff_op_;
+    jeff::Op::Reader sourceOp;
 };
 
 // Only int.const1 is supported, as the initial value of a clbit that is never measured. It
-// emits nothing: Qiskit clbits start at 0, and assign_clbits rejects a constant 1 clbit.
+// emits nothing: Qiskit clbits start at 0, and assignClbits rejects a constant 1 clbit.
 class IntOp {
   public:
-    IntOp(jeff::Op::Reader jeff_op);
+    explicit IntOp(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const { return {}; }
+    [[nodiscard]] static ResourceCount resourceCount() { return {}; }
 
   private:
-    jeff::Op::Reader jeff_op_;
+    jeff::Op::Reader sourceOp;
 };
 
 class Op {
   public:
-    explicit Op(jeff::Op::Reader jeff_op);
+    explicit Op(jeff::Op::Reader jeffOp);
 
     void build(QkCircuit* circuit, ValueMap& values) const;
 
-    ResourceCount resource_count() const;
+    [[nodiscard]] ResourceCount resourceCount() const;
 
   private:
-    std::variant<QubitOp, FloatOp, IntOp> op_;
+    std::variant<QubitOp, FloatOp, IntOp> operation;
 };
 
-} // namespace JeffToQiskit
+} // namespace jeff_to_qiskit
 
-namespace QiskitToJeff {
+namespace qiskit_to_jeff {
 
 class FloatOp {
   public:
     explicit FloatOp(double value);
 
-    uint32_t build(capnp::List<jeff::Op>::Builder operations, uint32_t op_index,
+    uint32_t build(capnp::List<jeff::Op>::Builder operations, uint32_t opIndex,
                    ValueMap& values) const;
 
   private:
-    double value_;
+    double constant;
 };
 
 class AllocOp {
@@ -141,7 +143,7 @@ class AllocOp {
     void build(jeff::Op::Builder op, ValueMap& values) const;
 
   private:
-    uint32_t qubit_;
+    uint32_t qubitIndex;
 };
 
 // The circuit's global phase, which Qiskit keeps as an attribute and jeff as a gphase op:
@@ -150,13 +152,12 @@ class GlobalPhaseOp {
   public:
     explicit GlobalPhaseOp(double phase);
 
-    static constexpr uint32_t num_jeff_ops() { return 2; }
-    static constexpr uint32_t num_jeff_values() { return 1; }
-    void build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
-               ValueMap& values) const;
+    static constexpr uint32_t numJeffOps() { return 2; }
+    static constexpr uint32_t numJeffValues() { return 1; }
+    void build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart, ValueMap& values) const;
 
   private:
-    double phase_;
+    double globalPhase;
 };
 
 // Gives a clbit that no measurement writes its initial value, an int.const1 false, so that it
@@ -168,49 +169,48 @@ class ClbitInitOp {
     void build(jeff::Op::Builder op, ValueMap& values) const;
 
   private:
-    uint32_t clbit_;
+    uint32_t clbitIndex;
 };
 
 class MeasureNdOp {
   public:
     explicit MeasureNdOp(const QkCircuitInstruction& inst);
 
-    uint32_t num_jeff_ops() const;
-    uint32_t num_jeff_values() const;
-    void build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
-               ValueMap& values) const;
+    [[nodiscard]] static uint32_t numJeffOps();
+    [[nodiscard]] static uint32_t numJeffValues();
+    void build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart, ValueMap& values) const;
 
   private:
-    const QkCircuitInstruction& inst_;
+    uint32_t qubit;
+    uint32_t clbit;
 };
 
 class WellKnownOp {
   public:
     explicit WellKnownOp(const QkCircuitInstruction& inst);
 
-    uint32_t num_jeff_ops() const;
-    uint32_t num_jeff_values() const;
-    void build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
-               ValueMap& values) const;
+    [[nodiscard]] uint32_t numJeffOps() const;
+    [[nodiscard]] uint32_t numJeffValues() const;
+    void build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart, ValueMap& values) const;
 
   private:
-    const QkCircuitInstruction& inst_;
-    QkGate qk_gate_;
+    std::span<const uint32_t> qubits;
+    std::span<const QkParam* const> params;
+    QkGate qkGate;
 };
 
 class PPROp {
   public:
     PPROp(const QkCircuit* circuit, size_t index, const QkCircuitInstruction& inst);
 
-    uint32_t num_jeff_ops() const;
-    uint32_t num_jeff_values() const;
-    void build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
-               ValueMap& values) const;
+    [[nodiscard]] static uint32_t numJeffOps();
+    [[nodiscard]] uint32_t numJeffValues() const;
+    void build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart, ValueMap& values) const;
 
   private:
-    const QkCircuit* circuit_;
-    size_t index_;
-    const QkCircuitInstruction& inst_;
+    const QkCircuit* sourceCircuit;
+    size_t instructionIndex;
+    std::span<const uint32_t> qubits;
 };
 
 class Op {
@@ -220,17 +220,17 @@ class Op {
     Op(const Op&) = delete;
     Op& operator=(const Op&) = delete;
 
-    uint32_t num_jeff_ops() const;
-    uint32_t num_jeff_values() const;
-    void build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
-               ValueMap& values) const;
+    [[nodiscard]] uint32_t numJeffOps() const;
+    [[nodiscard]] uint32_t numJeffValues() const;
+    void build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart, ValueMap& values) const;
 
     // The clbit this instruction writes, if it is a measurement.
-    std::optional<uint32_t> measured_clbit() const;
+    [[nodiscard]] std::optional<uint32_t> measuredClbit() const;
 
   private:
-    QkCircuitInstruction inst_;
-    std::variant<WellKnownOp, PPROp, MeasureNdOp> op_;
+    // The operation borrows its qubit and parameter arrays from this instruction.
+    QkCircuitInstruction instruction;
+    std::variant<WellKnownOp, PPROp, MeasureNdOp> operation;
 };
 
-} // namespace QiskitToJeff
+} // namespace qiskit_to_jeff

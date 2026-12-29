@@ -4,11 +4,13 @@
 #include <qiskit.h>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <numbers>
 #include <ostream>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -27,22 +29,30 @@ using CircuitPtr = std::unique_ptr<QkCircuit, CircuitDeleter>;
 class ScopedInstruction {
   public:
     ScopedInstruction(const QkCircuit* circuit, size_t index) {
-        qk_circuit_get_instruction(circuit, index, &inst_);
+        qk_circuit_get_instruction(circuit, index, &instruction);
     }
-    ~ScopedInstruction() { qk_circuit_instruction_clear(&inst_); }
+    ~ScopedInstruction() { qk_circuit_instruction_clear(&instruction); }
 
     ScopedInstruction(const ScopedInstruction&) = delete;
     ScopedInstruction& operator=(const ScopedInstruction&) = delete;
 
-    const QkCircuitInstruction& operator*() const { return inst_; }
-    const QkCircuitInstruction* operator->() const { return &inst_; }
+    [[nodiscard]] const char* name() const { return instruction.name; }
+    [[nodiscard]] std::span<const uint32_t> qubits() const {
+        return {instruction.qubits, instruction.num_qubits};
+    }
+    [[nodiscard]] std::span<const uint32_t> clbits() const {
+        return {instruction.clbits, instruction.num_clbits};
+    }
+    [[nodiscard]] std::span<const QkParam* const> params() const {
+        return {instruction.params, instruction.num_params};
+    }
 
   private:
-    QkCircuitInstruction inst_;
+    QkCircuitInstruction instruction{};
 };
 
 // The circuit's global phase attribute, which must be numeric.
-inline double global_phase_of(const QkCircuit* circuit) {
+inline double globalPhaseOf(const QkCircuit* circuit) {
     QkParam* phase = qk_circuit_global_phase(circuit);
     double value = qk_param_as_real(phase);
     qk_param_free(phase);
@@ -50,56 +60,58 @@ inline double global_phase_of(const QkCircuit* circuit) {
 }
 
 // Phases are only defined modulo 2π, and Qiskit stores them in [0, 2π).
-inline void expect_same_phase(double actual, double expected) {
+inline void expectSamePhase(double actual, double expected) {
     EXPECT_NEAR(std::remainder(actual - expected, 2 * std::numbers::pi), 0.0, 1e-12)
         << "phase " << actual << " vs " << expected;
 }
 
 // Circuits built only from gates this converter supports, so a lossless
 // round trip is expected.
-inline CircuitPtr build_bell_pair() {
+inline CircuitPtr buildBellPair() {
     CircuitPtr qc(qk_circuit_new(2, 2));
-    std::vector<uint32_t> h_qubits = {0};
-    std::vector<uint32_t> cx_qubits = {0, 1}; // {control, target}
-    qk_circuit_gate(qc.get(), QkGate_H, h_qubits.data(), nullptr);
-    qk_circuit_gate(qc.get(), QkGate_CX, cx_qubits.data(), nullptr);
+    std::vector<uint32_t> hQubits = {0};
+    std::vector<uint32_t> cxQubits = {0, 1}; // {control, target}
+    qk_circuit_gate(qc.get(), QkGate_H, hQubits.data(), nullptr);
+    qk_circuit_gate(qc.get(), QkGate_CX, cxQubits.data(), nullptr);
     qk_circuit_measure(qc.get(), 0, 0);
     qk_circuit_measure(qc.get(), 1, 1);
     return qc;
 }
 
-inline CircuitPtr build_ghz(uint32_t n) {
+inline CircuitPtr buildGhz(uint32_t n) {
     CircuitPtr qc(qk_circuit_new(n, n));
-    std::vector<uint32_t> h_qubits = {0};
-    qk_circuit_gate(qc.get(), QkGate_H, h_qubits.data(), nullptr);
+    std::vector<uint32_t> hQubits = {0};
+    qk_circuit_gate(qc.get(), QkGate_H, hQubits.data(), nullptr);
     for (uint32_t i = 0; i + 1 < n; i++) {
-        std::vector<uint32_t> cx_qubits = {i, i + 1}; // {control, target}
-        qk_circuit_gate(qc.get(), QkGate_CX, cx_qubits.data(), nullptr);
+        std::vector<uint32_t> cxQubits = {i, i + 1}; // {control, target}
+        qk_circuit_gate(qc.get(), QkGate_CX, cxQubits.data(), nullptr);
     }
-    for (uint32_t i = 0; i < n; i++)
+    for (uint32_t i = 0; i < n; i++) {
         qk_circuit_measure(qc.get(), i, i);
+    }
     return qc;
 }
 
 // Standard QFT: H(i) then a controlled phase from every later qubit j,
 // then a swap network to reverse qubit order.
-inline CircuitPtr build_qft(uint32_t n) {
+inline CircuitPtr buildQft(uint32_t n) {
     CircuitPtr qc(qk_circuit_new(n, n));
     for (uint32_t i = 0; i < n; i++) {
-        std::vector<uint32_t> h_qubits = {i};
-        qk_circuit_gate(qc.get(), QkGate_H, h_qubits.data(), nullptr);
+        std::vector<uint32_t> hQubits = {i};
+        qk_circuit_gate(qc.get(), QkGate_H, hQubits.data(), nullptr);
         for (uint32_t j = i + 1; j < n; j++) {
-            double angle = std::numbers::pi / static_cast<double>(1u << (j - i));
-            std::vector<uint32_t> cphase_qubits = {j, i}; // {control, target}
-            qk_circuit_gate(qc.get(), QkGate_CPhase, cphase_qubits.data(), &angle);
+            double angle = std::numbers::pi / static_cast<double>(1U << (j - i));
+            std::vector<uint32_t> cphaseQubits = {j, i}; // {control, target}
+            qk_circuit_gate(qc.get(), QkGate_CPhase, cphaseQubits.data(), &angle);
         }
     }
     for (uint32_t i = 0; i < n / 2; i++) {
-        std::vector<uint32_t> swap_qubits = {i, n - 1 - i};
-        qk_circuit_gate(qc.get(), QkGate_Swap, swap_qubits.data(), nullptr);
+        std::vector<uint32_t> swapQubits = {i, n - 1 - i};
+        qk_circuit_gate(qc.get(), QkGate_Swap, swapQubits.data(), nullptr);
     }
-    for (uint32_t i = 0; i < n; i++)
+    for (uint32_t i = 0; i < n; i++) {
         qk_circuit_measure(qc.get(), i, i);
+    }
     return qc;
 }
 
@@ -107,7 +119,7 @@ inline CircuitPtr build_qft(uint32_t n) {
 
 // measure(q0 -> c1), measure(q1 -> c0): the clbit order differs from the
 // measurement order.
-inline CircuitPtr build_swapped_measurements() {
+inline CircuitPtr buildSwappedMeasurements() {
     CircuitPtr qc(qk_circuit_new(2, 2));
     qk_circuit_measure(qc.get(), 0, 1);
     qk_circuit_measure(qc.get(), 1, 0);
@@ -115,24 +127,24 @@ inline CircuitPtr build_swapped_measurements() {
 }
 
 // Clbit 1 is never written.
-inline CircuitPtr build_unmeasured_clbit() {
+inline CircuitPtr buildUnmeasuredClbit() {
     CircuitPtr qc(qk_circuit_new(1, 2));
     qk_circuit_measure(qc.get(), 0, 0);
     return qc;
 }
 
 // q0 is measured into c0 twice; the first result is overwritten.
-inline CircuitPtr build_repeated_measurement() {
+inline CircuitPtr buildRepeatedMeasurement() {
     CircuitPtr qc(qk_circuit_new(1, 1));
-    std::vector<uint32_t> x_qubits = {0};
+    std::vector<uint32_t> xQubits = {0};
     qk_circuit_measure(qc.get(), 0, 0);
-    qk_circuit_gate(qc.get(), QkGate_X, x_qubits.data(), nullptr);
+    qk_circuit_gate(qc.get(), QkGate_X, xQubits.data(), nullptr);
     qk_circuit_measure(qc.get(), 0, 0);
     return qc;
 }
 
 // c0 is written by q0, then overwritten by a measurement of q1.
-inline CircuitPtr build_overwritten_clbit() {
+inline CircuitPtr buildOverwrittenClbit() {
     CircuitPtr qc(qk_circuit_new(2, 1));
     qk_circuit_measure(qc.get(), 0, 0);
     qk_circuit_measure(qc.get(), 1, 0);
@@ -140,10 +152,10 @@ inline CircuitPtr build_overwritten_clbit() {
 }
 
 // H on q0 with a global phase of 0.37.
-inline CircuitPtr build_global_phase() {
+inline CircuitPtr buildGlobalPhase() {
     CircuitPtr qc(qk_circuit_new(1, 0));
-    std::vector<uint32_t> h_qubits = {0};
-    qk_circuit_gate(qc.get(), QkGate_H, h_qubits.data(), nullptr);
+    std::vector<uint32_t> hQubits = {0};
+    qk_circuit_gate(qc.get(), QkGate_H, hQubits.data(), nullptr);
     QkParam* phase = qk_param_from_double(0.37);
     qk_circuit_set_global_phase(qc.get(), phase);
     qk_param_free(phase);
@@ -158,52 +170,54 @@ struct CircuitCase {
 
 // CMake's gtest_discover_tests names each ctest entry after the printed
 // parameter, so without this the test names are raw byte dumps.
-inline void PrintTo(const CircuitCase& circuit_case, std::ostream* os) { *os << circuit_case.name; }
+inline std::ostream& operator<<(std::ostream& os, const CircuitCase& circuitCase) {
+    return os << circuitCase.name;
+}
 
-inline std::vector<CircuitCase> circuit_cases() {
+inline std::vector<CircuitCase> circuitCases() {
     return {
-        {"BellPair", [] { return build_bell_pair(); }},
-        {"GHZ10", [] { return build_ghz(10); }},
-        {"QFT5", [] { return build_qft(5); }},
-        {"SwappedMeasurements", [] { return build_swapped_measurements(); }},
-        {"UnmeasuredClbit", [] { return build_unmeasured_clbit(); }},
-        {"RepeatedMeasurement", [] { return build_repeated_measurement(); }},
-        {"OverwrittenClbit", [] { return build_overwritten_clbit(); }},
-        {"GlobalPhase", [] { return build_global_phase(); }},
+        {.name = "BellPair", .build = [] { return buildBellPair(); }},
+        {.name = "GHZ10", .build = [] { return buildGhz(10); }},
+        {.name = "QFT5", .build = [] { return buildQft(5); }},
+        {.name = "SwappedMeasurements", .build = [] { return buildSwappedMeasurements(); }},
+        {.name = "UnmeasuredClbit", .build = [] { return buildUnmeasuredClbit(); }},
+        {.name = "RepeatedMeasurement", .build = [] { return buildRepeatedMeasurement(); }},
+        {.name = "OverwrittenClbit", .build = [] { return buildOverwrittenClbit(); }},
+        {.name = "GlobalPhase", .build = [] { return buildGlobalPhase(); }},
     };
 }
 
-inline std::string circuit_case_name(const ::testing::TestParamInfo<CircuitCase>& info) {
+inline std::string circuitCaseName(const ::testing::TestParamInfo<CircuitCase>& info) {
     return info.param.name;
 }
 
 // Checks roundtripped matches original: same qubit/clbit/instruction counts,
 // global phase, and each instruction's name, qubits (in order), clbits, and params.
-inline void expect_same_circuit(const QkCircuit* original, const QkCircuit* roundtripped) {
+inline void expectSameCircuit(const QkCircuit* original, const QkCircuit* roundtripped) {
     EXPECT_EQ(qk_circuit_num_qubits(roundtripped), qk_circuit_num_qubits(original));
     EXPECT_EQ(qk_circuit_num_clbits(roundtripped), qk_circuit_num_clbits(original));
-    expect_same_phase(global_phase_of(roundtripped), global_phase_of(original));
+    expectSamePhase(globalPhaseOf(roundtripped), globalPhaseOf(original));
     ASSERT_EQ(qk_circuit_num_instructions(roundtripped), qk_circuit_num_instructions(original));
 
     for (size_t i = 0; i < qk_circuit_num_instructions(original); i++) {
         const ScopedInstruction orig(original, i);
         const ScopedInstruction rt(roundtripped, i);
 
-        SCOPED_TRACE("instruction[" + std::to_string(i) + "] (" + orig->name + ")");
+        SCOPED_TRACE("instruction[" + std::to_string(i) + "] (" + orig.name() + ")");
 
-        EXPECT_STREQ(rt->name, orig->name);
-        ASSERT_EQ(rt->num_qubits, orig->num_qubits);
-        ASSERT_EQ(rt->num_clbits, orig->num_clbits);
-        ASSERT_EQ(rt->num_params, orig->num_params);
+        EXPECT_STREQ(rt.name(), orig.name());
+        ASSERT_EQ(rt.qubits().size(), orig.qubits().size());
+        ASSERT_EQ(rt.clbits().size(), orig.clbits().size());
+        ASSERT_EQ(rt.params().size(), orig.params().size());
 
-        for (uint32_t q = 0; q < orig->num_qubits; q++) {
-            EXPECT_EQ(rt->qubits[q], orig->qubits[q]) << "qubit " << q;
+        for (uint32_t q = 0; q < orig.qubits().size(); q++) {
+            EXPECT_EQ(rt.qubits()[q], orig.qubits()[q]) << "qubit " << q;
         }
-        for (uint32_t c = 0; c < orig->num_clbits; c++) {
-            EXPECT_EQ(rt->clbits[c], orig->clbits[c]) << "clbit " << c;
+        for (uint32_t c = 0; c < orig.clbits().size(); c++) {
+            EXPECT_EQ(rt.clbits()[c], orig.clbits()[c]) << "clbit " << c;
         }
-        for (uint32_t p = 0; p < orig->num_params; p++) {
-            EXPECT_EQ(qk_param_as_real(rt->params[p]), qk_param_as_real(orig->params[p]))
+        for (uint32_t p = 0; p < orig.params().size(); p++) {
+            EXPECT_EQ(qk_param_as_real(rt.params()[p]), qk_param_as_real(orig.params()[p]))
                 << "param " << p;
         }
     }

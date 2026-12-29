@@ -1,15 +1,26 @@
 #include "circuit_converter.h"
 
+#include "capnp/jeff.capnp.h"
+#include "error.h"
 #include "gate_converter.h"
+#include "value_map.h"
 
-#include <cstdio>
-#include <cstdlib>
+#include <capnp/list.h>
+#include <qiskit.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <limits>
+#include <optional>
+#include <utility>
+#include <variant>
+#include <vector>
 
-namespace JeffToQiskit {
+namespace jeff_to_qiskit {
 
 namespace {
-constexpr uint32_t kNone = std::numeric_limits<uint32_t>::max();
+constexpr uint32_t UNASSIGNED = std::numeric_limits<uint32_t>::max();
 
 struct Measurement {
     uint32_t qubit;  // Qubit identity, following the qubit through the ops.
@@ -19,46 +30,47 @@ struct Measurement {
 // The clbit of a measurement after `m` whose result is a target clbit, preferring one on the
 // same qubit. That measurement is the clbit's final write, so anything written to the clbit
 // before it is overwritten.
-uint32_t overwritten_clbit(const std::vector<Measurement>& measurements, size_t m,
-                           const std::vector<uint32_t>& target_clbit) {
+uint32_t overwrittenClbit(const std::vector<Measurement>& measurements, size_t m,
+                          const std::vector<uint32_t>& targetClbit) {
     for (size_t later = m + 1; later < measurements.size(); later++) {
         if (measurements[later].qubit == measurements[m].qubit &&
-            target_clbit.at(measurements[later].result) != kNone)
-            return target_clbit.at(measurements[later].result);
+            targetClbit.at(measurements[later].result) != UNASSIGNED) {
+            return targetClbit.at(measurements[later].result);
+        }
     }
     for (size_t later = m + 1; later < measurements.size(); later++) {
-        if (target_clbit.at(measurements[later].result) != kNone)
-            return target_clbit.at(measurements[later].result);
+        if (targetClbit.at(measurements[later].result) != UNASSIGNED) {
+            return targetClbit.at(measurements[later].result);
+        }
     }
-    return kNone;
+    return UNASSIGNED;
 }
 } // namespace
 
-uint32_t assign_clbits(jeff::Function::Definition::Reader def, ValueMap& values) {
+uint32_t assignClbits(jeff::Function::Definition::Reader def, ValueMap& values) {
     jeff::Region::Reader body = def.getBody();
-    auto value_types = def.getValues();
+    auto valueTypes = def.getValues();
 
     // The int(1) targets, in order, are the circuit's clbits.
-    std::vector<uint32_t> target_clbit(value_types.size(), kNone);
-    uint32_t num_clbits = 0;
+    std::vector<uint32_t> targetClbit(valueTypes.size(), UNASSIGNED);
+    uint32_t numClbits = 0;
     for (uint32_t value : body.getTargets()) {
-        auto type = value_types[value].getType();
-        if (!type.isInt() || type.getInt() != 1)
+        auto type = valueTypes[value].getType();
+        if (!type.isInt() || type.getInt() != 1) {
             continue;
-        if (target_clbit.at(value) != kNone) {
-            std::fprintf(stderr,
-                         "JeffToQiskit::assign_clbits: int(1) value %u is returned more than "
-                         "once, but a measurement can only write one clbit\n",
-                         value);
-            std::exit(1);
         }
-        target_clbit.at(value) = num_clbits++;
+        if (targetClbit.at(value) != UNASSIGNED) {
+            jeff_qiskitc::fail("jeff_to_qiskit::assignClbits: int(1) value {} is returned more "
+                               "than once, but a measurement can only write one clbit",
+                               value);
+        }
+        targetClbit.at(value) = numClbits++;
     }
 
     // Follow each qubit through the ops: a qubit output takes the identity of the input at the
     // same position, which holds for every qubit op the converter supports.
-    std::vector<uint32_t> qubit_id(value_types.size(), kNone);
-    uint32_t num_qubits = 0;
+    std::vector<uint32_t> qubitId(valueTypes.size(), UNASSIGNED);
+    uint32_t numQubits = 0;
     std::vector<Measurement> measurements;
     for (jeff::Op::Reader op : body.getOperations()) {
         auto instr = op.getInstruction();
@@ -66,312 +78,329 @@ uint32_t assign_clbits(jeff::Function::Definition::Reader def, ValueMap& values)
         auto outputs = op.getOutputs();
 
         if (instr.isInt() && instr.getInt().isConst1() && instr.getInt().getConst1() &&
-            target_clbit.at(outputs[0]) != kNone) {
-            std::fprintf(stderr, "JeffToQiskit::assign_clbits: a clbit returned as the constant "
-                                 "1 has no Qiskit equivalent\n");
-            std::exit(1);
+            targetClbit.at(outputs[0]) != UNASSIGNED) {
+            jeff_qiskitc::fail("jeff_to_qiskit::assignClbits: a clbit returned as the constant 1 "
+                               "has no Qiskit equivalent");
         }
 
         if (instr.isQubit() && instr.getQubit().isAlloc()) {
-            qubit_id.at(outputs[0]) = num_qubits++;
+            qubitId.at(outputs[0]) = numQubits++;
             continue;
         }
         for (uint32_t i = 0; i < outputs.size() && i < inputs.size(); i++) {
-            if (qubit_id.at(inputs[i]) != kNone)
-                qubit_id.at(outputs[i]) = qubit_id.at(inputs[i]);
+            if (qubitId.at(inputs[i]) != UNASSIGNED) {
+                qubitId.at(outputs[i]) = qubitId.at(inputs[i]);
+            }
         }
-        if (instr.isQubit() && instr.getQubit().isMeasureNd())
-            measurements.push_back({qubit_id.at(inputs[0]), outputs[1]});
+        if (instr.isQubit() && instr.getQubit().isMeasureNd()) {
+            measurements.push_back({.qubit = qubitId.at(inputs[0]), .result = outputs[1]});
+        }
     }
 
     for (size_t m = 0; m < measurements.size(); m++) {
-        uint32_t clbit = target_clbit.at(measurements[m].result);
-        if (clbit == kNone)
-            clbit = overwritten_clbit(measurements, m, target_clbit);
-        if (clbit == kNone)
-            clbit = num_clbits++;
-        values.record_clbit(measurements[m].result, clbit);
+        uint32_t clbit = targetClbit.at(measurements[m].result);
+        if (clbit == UNASSIGNED) {
+            clbit = overwrittenClbit(measurements, m, targetClbit);
+        }
+        if (clbit == UNASSIGNED) {
+            clbit = numClbits++;
+        }
+        values.recordClbit(measurements[m].result, clbit);
     }
 
-    return num_clbits;
+    return numClbits;
 }
 
-GateOp::GateOp(jeff::Op::Reader jeff_op) : jeff_op_(jeff_op) {}
+GateOp::GateOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
 void GateOp::build(QkCircuit* circuit, ValueMap& values) const {
-    auto qubit_gate = jeff_op_.getInstruction().getQubit().getGate();
-    QubitGate gate(qubit_gate);
+    auto qubitGate = sourceOp.getInstruction().getQubit().getGate();
+    QubitGate gate(qubitGate);
 
-    uint32_t num_qubits, num_params;
-    gate.operand_counts(&num_qubits, &num_params);
+    uint32_t numQubits = 0;
+    uint32_t numParams = 0;
+    gate.operandCounts(&numQubits, &numParams);
 
-    auto inputs = jeff_op_.getInputs();
+    auto inputs = sourceOp.getInputs();
     std::vector<uint32_t> qubits;
-    for (uint32_t i = 0; i < num_qubits; i++)
-        qubits.push_back(values.resolve_qubit(inputs[i]));
+    qubits.reserve(numQubits);
+    for (uint32_t i = 0; i < numQubits; i++) {
+        qubits.push_back(values.resolveQubit(inputs[i]));
+    }
 
     std::vector<double> params;
-    for (uint32_t i = 0; i < num_params; i++)
-        params.push_back(values.resolve_float(inputs[num_qubits + i]));
+    params.reserve(numParams);
+    for (uint32_t i = 0; i < numParams; i++) {
+        params.push_back(values.resolveFloat(inputs[numQubits + i]));
+    }
 
-    gate.emit(circuit, qubits, params);
+    gate.emit(circuit, qubits, std::move(params));
 
-    auto outputs = jeff_op_.getOutputs();
-    for (uint32_t i = 0; i < qubits.size(); i++)
-        values.record_qubit(outputs[i], qubits[i]);
+    auto outputs = sourceOp.getOutputs();
+    for (uint32_t i = 0; i < qubits.size(); i++) {
+        values.recordQubit(outputs[i], qubits[i]);
+    }
 }
 
-AllocOp::AllocOp(jeff::Op::Reader jeff_op) : jeff_op_(jeff_op) {}
+AllocOp::AllocOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
-void AllocOp::build(QkCircuit*, ValueMap& values) const {
-    values.record_qubit(jeff_op_.getOutputs()[0], values.allocate_qubit());
+void AllocOp::build(QkCircuit* /*unused*/, ValueMap& values) const {
+    values.recordQubit(sourceOp.getOutputs()[0], values.allocateQubit());
 }
 
-MeasureNdOp::MeasureNdOp(jeff::Op::Reader jeff_op) : jeff_op_(jeff_op) {}
+MeasureNdOp::MeasureNdOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
 void MeasureNdOp::build(QkCircuit* circuit, ValueMap& values) const {
     std::vector<uint32_t> qubits;
-    for (uint32_t value : jeff_op_.getInputs())
-        qubits.push_back(values.resolve_qubit(value));
+    for (uint32_t value : sourceOp.getInputs()) {
+        qubits.push_back(values.resolveQubit(value));
+    }
 
-    auto outputs = jeff_op_.getOutputs();
-    qk_circuit_measure(circuit, qubits[0], values.resolve_clbit(outputs[1]));
+    auto outputs = sourceOp.getOutputs();
+    qk_circuit_measure(circuit, qubits[0], values.resolveClbit(outputs[1]));
 
-    for (uint32_t i = 0; i < qubits.size(); i++)
-        values.record_qubit(outputs[i], qubits[i]);
+    for (uint32_t i = 0; i < qubits.size(); i++) {
+        values.recordQubit(outputs[i], qubits[i]);
+    }
 }
 
-QubitOp::QubitOp(jeff::Op::Reader jeff_op)
-    : qubit_op_([&]() -> std::variant<AllocOp, MeasureNdOp, GateOp> {
-          auto qubit_op = jeff_op.getInstruction().getQubit();
-          if (qubit_op.isAlloc())
-              return AllocOp(jeff_op);
-          if (qubit_op.isMeasureNd())
-              return MeasureNdOp(jeff_op);
-          if (qubit_op.isGate())
-              return GateOp(jeff_op);
-          std::fprintf(stderr, "QubitOp: unhandled QubitOp kind\n");
-          std::exit(1);
+QubitOp::QubitOp(jeff::Op::Reader jeffOp)
+    : operation([&]() -> std::variant<AllocOp, MeasureNdOp, GateOp> {
+          auto qubitOp = jeffOp.getInstruction().getQubit();
+          if (qubitOp.isAlloc()) {
+              return AllocOp(jeffOp);
+          }
+          if (qubitOp.isMeasureNd()) {
+              return MeasureNdOp(jeffOp);
+          }
+          if (qubitOp.isGate()) {
+              return GateOp(jeffOp);
+          }
+          jeff_qiskitc::fail("QubitOp: unhandled QubitOp kind");
       }()) {}
 
 void QubitOp::build(QkCircuit* circuit, ValueMap& values) const {
-    std::visit([&](const auto& op) { op.build(circuit, values); }, qubit_op_);
+    std::visit([&](const auto& op) { op.build(circuit, values); }, operation);
 }
 
-ResourceCount QubitOp::resource_count() const {
-    return std::visit([](const auto& op) { return op.resource_count(); }, qubit_op_);
+ResourceCount QubitOp::resourceCount() const {
+    return std::visit([](const auto& op) { return op.resourceCount(); }, operation);
 }
 
-FloatOp::FloatOp(jeff::Op::Reader jeff_op) : jeff_op_(jeff_op) {}
+FloatOp::FloatOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
-void FloatOp::build(QkCircuit*, ValueMap& values) const {
-    auto float_op = jeff_op_.getInstruction().getFloat();
-    double value;
-    if (float_op.isConst32()) {
-        value = float_op.getConst32();
-    } else if (float_op.isConst64()) {
-        value = float_op.getConst64();
+void FloatOp::build(QkCircuit* /*unused*/, ValueMap& values) const {
+    auto floatOp = sourceOp.getInstruction().getFloat();
+    double value = 0.0;
+    if (floatOp.isConst32()) {
+        value = floatOp.getConst32();
+    } else if (floatOp.isConst64()) {
+        value = floatOp.getConst64();
     } else {
-        std::fprintf(
-            stderr,
-            "FloatOp::build: unhandled FloatOp kind (only const32/const64 are supported)\n");
-        std::exit(1);
+        jeff_qiskitc::fail(
+            "FloatOp::build: unhandled FloatOp kind (only const32/const64 are supported)");
     }
-    values.record_float(jeff_op_.getOutputs()[0], value);
+    values.recordFloat(sourceOp.getOutputs()[0], value);
 }
 
-IntOp::IntOp(jeff::Op::Reader jeff_op) : jeff_op_(jeff_op) {}
+IntOp::IntOp(jeff::Op::Reader jeffOp) : sourceOp(jeffOp) {}
 
-void IntOp::build(QkCircuit*, ValueMap&) const {
-    if (!jeff_op_.getInstruction().getInt().isConst1()) {
-        std::fprintf(stderr, "IntOp::build: unhandled IntOp kind (only const1 is supported)\n");
-        std::exit(1);
+void IntOp::build(QkCircuit* /*unused*/, ValueMap& /*unused*/) const {
+    if (!sourceOp.getInstruction().getInt().isConst1()) {
+        jeff_qiskitc::fail("IntOp::build: unhandled IntOp kind (only const1 is supported)");
     }
 }
 
-Op::Op(jeff::Op::Reader jeff_op)
-    : op_([&]() -> std::variant<QubitOp, FloatOp, IntOp> {
-          auto instr = jeff_op.getInstruction();
-          if (instr.isQubit())
-              return QubitOp(jeff_op);
-          if (instr.isFloat())
-              return FloatOp(jeff_op);
-          if (instr.isInt())
-              return IntOp(jeff_op);
-          std::fprintf(stderr, "Op: unhandled instruction kind\n");
-          std::exit(1);
+Op::Op(jeff::Op::Reader jeffOp)
+    : operation([&]() -> std::variant<QubitOp, FloatOp, IntOp> {
+          auto instr = jeffOp.getInstruction();
+          if (instr.isQubit()) {
+              return QubitOp(jeffOp);
+          }
+          if (instr.isFloat()) {
+              return FloatOp(jeffOp);
+          }
+          if (instr.isInt()) {
+              return IntOp(jeffOp);
+          }
+          jeff_qiskitc::fail("Op: unhandled instruction kind");
       }()) {}
 
 void Op::build(QkCircuit* circuit, ValueMap& values) const {
-    std::visit([&](const auto& op) { op.build(circuit, values); }, op_);
+    std::visit([&](const auto& op) { op.build(circuit, values); }, operation);
 }
 
-ResourceCount Op::resource_count() const {
-    return std::visit([](const auto& op) { return op.resource_count(); }, op_);
+ResourceCount Op::resourceCount() const {
+    return std::visit([](const auto& op) { return op.resourceCount(); }, operation);
 }
 
-} // namespace JeffToQiskit
+} // namespace jeff_to_qiskit
 
-namespace QiskitToJeff {
+namespace qiskit_to_jeff {
 
-FloatOp::FloatOp(double value) : value_(value) {}
+FloatOp::FloatOp(double value) : constant(value) {}
 
-uint32_t FloatOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_index,
+uint32_t FloatOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opIndex,
                         ValueMap& values) const {
-    jeff::Op::Builder op = operations[op_index];
+    jeff::Op::Builder op = operations[opIndex];
     op.initInputs(0);
-    uint32_t v = values.allocate_float_value();
+    uint32_t v = values.allocateFloatValue();
     op.initOutputs(1).set(0, v);
-    op.getInstruction().initFloat().setConst64(value_);
+    op.getInstruction().initFloat().setConst64(constant);
     return v;
 }
 
-AllocOp::AllocOp(uint32_t qubit) : qubit_(qubit) {}
+AllocOp::AllocOp(uint32_t qubit) : qubitIndex(qubit) {}
 
 void AllocOp::build(jeff::Op::Builder op, ValueMap& values) const {
     op.initInputs(0);
-    uint32_t v = values.allocate_qubit_value();
+    uint32_t v = values.allocateQubitValue();
     op.initOutputs(1).set(0, v);
     op.getInstruction().initQubit().setAlloc();
-    values.record_qubit(qubit_, v);
+    values.recordQubit(qubitIndex, v);
 }
 
-GlobalPhaseOp::GlobalPhaseOp(double phase) : phase_(phase) {}
+GlobalPhaseOp::GlobalPhaseOp(double phase) : globalPhase(phase) {}
 
-void GlobalPhaseOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
+void GlobalPhaseOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart,
                           ValueMap& values) const {
-    uint32_t phase_value = FloatOp(phase_).build(operations, op_start, values);
+    uint32_t phaseValue = FloatOp(globalPhase).build(operations, opStart, values);
 
-    jeff::Op::Builder op = operations[op_start + 1];
-    op.initInputs(1).set(0, phase_value);
+    jeff::Op::Builder op = operations[opStart + 1];
+    op.initInputs(1).set(0, phaseValue);
     op.initOutputs(0);
     WellKnownGate(QkGate_GlobalPhase).emit(op);
 }
 
-ClbitInitOp::ClbitInitOp(uint32_t clbit) : clbit_(clbit) {}
+ClbitInitOp::ClbitInitOp(uint32_t clbit) : clbitIndex(clbit) {}
 
 void ClbitInitOp::build(jeff::Op::Builder op, ValueMap& values) const {
     op.initInputs(0);
-    uint32_t v = values.allocate_bit_value();
+    uint32_t v = values.allocateBitValue();
     op.initOutputs(1).set(0, v);
     op.getInstruction().initInt().setConst1(false);
-    values.record_clbit(clbit_, v);
+    values.recordClbit(clbitIndex, v);
 }
 
-MeasureNdOp::MeasureNdOp(const QkCircuitInstruction& inst) : inst_(inst) {}
+MeasureNdOp::MeasureNdOp(const QkCircuitInstruction& inst)
+    : qubit(*inst.qubits), clbit(*inst.clbits) {}
 
-uint32_t MeasureNdOp::num_jeff_ops() const { return 1; }
-uint32_t MeasureNdOp::num_jeff_values() const { return 2; }
+uint32_t MeasureNdOp::numJeffOps() { return 1; }
+uint32_t MeasureNdOp::numJeffValues() { return 2; }
 
-void MeasureNdOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
+void MeasureNdOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart,
                         ValueMap& values) const {
-    jeff::Op::Builder op = operations[op_start];
-    op.initInputs(1).set(0, values.resolve_qubit(inst_.qubits[0]));
-    uint32_t qubit_value = values.allocate_qubit_value();
-    uint32_t clbit_value = values.allocate_bit_value();
+    jeff::Op::Builder op = operations[opStart];
+    op.initInputs(1).set(0, values.resolveQubit(qubit));
+    uint32_t qubitValue = values.allocateQubitValue();
+    uint32_t clbitValue = values.allocateBitValue();
     op.initOutputs(2);
-    op.getOutputs().set(0, qubit_value);
-    op.getOutputs().set(1, clbit_value);
+    op.getOutputs().set(0, qubitValue);
+    op.getOutputs().set(1, clbitValue);
     op.getInstruction().initQubit().setMeasureNd();
-    values.record_qubit(inst_.qubits[0], qubit_value);
-    values.record_clbit(inst_.clbits[0], clbit_value);
+    values.recordQubit(qubit, qubitValue);
+    values.recordClbit(clbit, clbitValue);
 }
 
 WellKnownOp::WellKnownOp(const QkCircuitInstruction& inst)
-    : inst_(inst), qk_gate_([&] {
-          auto qk_gate_it = NameToQkGateMap.find(inst.name);
-          if (qk_gate_it == NameToQkGateMap.end()) {
-              std::fprintf(stderr, "QiskitToJeff::WellKnownOp: unrecognized gate name \"%s\"\n",
-                           inst.name);
-              std::exit(1);
+    : qubits(inst.qubits, inst.num_qubits), params(inst.params, inst.num_params), qkGate([&] {
+          const auto* qkGateIt = std::ranges::find(GATE_NAMES, inst.name, &GateNameEntry::first);
+          if (qkGateIt == GATE_NAMES.end()) {
+              jeff_qiskitc::fail("qiskit_to_jeff::WellKnownOp: unrecognized gate name \"{}\"",
+                                 inst.name);
           }
-          return qk_gate_it->second;
+          return qkGateIt->second;
       }()) {}
 
 // The gate op and one float constant per parameter, plus a float constant and an r1 on the
-// control qubit if the gate has a control-only phase (see WellKnownGate::control_phase).
-uint32_t WellKnownOp::num_jeff_ops() const {
-    WellKnownGate gate(qk_gate_);
-    return gate.num_params() + 1 + (gate.control_phase(inst_.params) != 0.0 ? 2 : 0);
+// control qubit if the gate has a control-only phase (see WellKnownGate::controlPhase).
+uint32_t WellKnownOp::numJeffOps() const {
+    WellKnownGate gate(qkGate);
+    return gate.numParams() + 1 + (gate.controlPhase(params) != 0.0 ? 2 : 0);
 }
 
-uint32_t WellKnownOp::num_jeff_values() const {
-    WellKnownGate gate(qk_gate_);
-    return gate.num_params() + inst_.num_qubits + (gate.control_phase(inst_.params) != 0.0 ? 2 : 0);
+uint32_t WellKnownOp::numJeffValues() const {
+    WellKnownGate gate(qkGate);
+    return gate.numParams() + static_cast<uint32_t>(qubits.size()) +
+           (gate.controlPhase(params) != 0.0 ? 2 : 0);
 }
 
-void WellKnownOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
+void WellKnownOp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart,
                         ValueMap& values) const {
-    WellKnownGate gate(qk_gate_);
-    uint32_t num_params = gate.num_params();
+    WellKnownGate gate(qkGate);
+    uint32_t numParams = gate.numParams();
+    const auto numQubits = static_cast<uint32_t>(qubits.size());
 
-    jeff::Op::Builder op = operations[op_start + num_params];
+    jeff::Op::Builder op = operations[opStart + numParams];
 
-    op.initInputs(inst_.num_qubits + num_params);
-    for (uint32_t i = 0; i < inst_.num_qubits; i++)
-        op.getInputs().set(i, values.resolve_qubit(inst_.qubits[i]));
-
-    for (uint32_t i = 0; i < num_params; i++) {
-        uint32_t v = FloatOp(read_param(inst_.params[i], "QiskitToJeff::WellKnownOp::build"))
-                         .build(operations, op_start + i, values);
-        op.getInputs().set(inst_.num_qubits + i, v);
+    op.initInputs(numQubits + numParams);
+    for (uint32_t i = 0; i < numQubits; i++) {
+        op.getInputs().set(i, values.resolveQubit(qubits[i]));
     }
 
-    op.initOutputs(inst_.num_qubits);
-    for (uint32_t i = 0; i < inst_.num_qubits; i++) {
-        uint32_t v = values.allocate_qubit_value();
+    for (uint32_t i = 0; i < numParams; i++) {
+        uint32_t v = FloatOp(readParam(params[i], "qiskit_to_jeff::WellKnownOp::build"))
+                         .build(operations, opStart + i, values);
+        op.getInputs().set(numQubits + i, v);
+    }
+
+    op.initOutputs(numQubits);
+    for (uint32_t i = 0; i < numQubits; i++) {
+        uint32_t v = values.allocateQubitValue();
         op.getOutputs().set(i, v);
-        values.record_qubit(inst_.qubits[i], v);
+        values.recordQubit(qubits[i], v);
     }
 
     gate.emit(op);
 
-    double phase = gate.control_phase(inst_.params);
-    if (phase == 0.0)
+    double phase = gate.controlPhase(params);
+    if (phase == 0.0) {
         return;
+    }
 
     // Qiskit lists the control qubit first.
-    uint32_t control = inst_.qubits[0];
-    uint32_t phase_op = op_start + num_params + 1;
-    uint32_t phase_value = FloatOp(phase).build(operations, phase_op, values);
+    uint32_t control = qubits[0];
+    uint32_t phaseOp = opStart + numParams + 1;
+    uint32_t phaseValue = FloatOp(phase).build(operations, phaseOp, values);
 
-    jeff::Op::Builder r1 = operations[phase_op + 1];
+    jeff::Op::Builder r1 = operations[phaseOp + 1];
     r1.initInputs(2);
-    r1.getInputs().set(0, values.resolve_qubit(control));
-    r1.getInputs().set(1, phase_value);
-    uint32_t v = values.allocate_qubit_value();
+    r1.getInputs().set(0, values.resolveQubit(control));
+    r1.getInputs().set(1, phaseValue);
+    uint32_t v = values.allocateQubitValue();
     r1.initOutputs(1).set(0, v);
-    values.record_qubit(control, v);
+    values.recordQubit(control, v);
     WellKnownGate(QkGate_Phase).emit(r1);
 }
 
 PPROp::PPROp(const QkCircuit* circuit, size_t index, const QkCircuitInstruction& inst)
-    : circuit_(circuit), index_(index), inst_(inst) {}
+    : sourceCircuit(circuit), instructionIndex(index), qubits(inst.qubits, inst.num_qubits) {}
 
-uint32_t PPROp::num_jeff_ops() const { return 2; }
-uint32_t PPROp::num_jeff_values() const { return 1 + inst_.num_qubits; }
+uint32_t PPROp::numJeffOps() { return 2; }
+uint32_t PPROp::numJeffValues() const { return 1 + static_cast<uint32_t>(qubits.size()); }
 
-void PPROp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
+void PPROp::build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart,
                   ValueMap& values) const {
     QkPauliProductRotation rotation;
-    qk_circuit_inst_pauli_product_rotation(circuit_, index_, &rotation);
+    qk_circuit_inst_pauli_product_rotation(sourceCircuit, instructionIndex, &rotation);
     PauliProductRotationGate gate(rotation);
 
-    uint32_t angle_value = FloatOp(gate.angle()).build(operations, op_start, values);
+    uint32_t angleValue = FloatOp(gate.angle()).build(operations, opStart, values);
 
-    jeff::Op::Builder op = operations[op_start + 1];
+    jeff::Op::Builder op = operations[opStart + 1];
 
     op.initInputs(static_cast<unsigned int>(rotation.len) + 1);
-    for (size_t i = 0; i < rotation.len; i++)
-        op.getInputs().set(i, values.resolve_qubit(inst_.qubits[i]));
+    for (size_t i = 0; i < rotation.len; i++) {
+        op.getInputs().set(i, values.resolveQubit(qubits[i]));
+    }
 
-    op.getInputs().set(rotation.len, angle_value);
+    op.getInputs().set(rotation.len, angleValue);
 
     op.initOutputs(static_cast<unsigned int>(rotation.len));
     for (size_t i = 0; i < rotation.len; i++) {
-        uint32_t v = values.allocate_qubit_value();
+        uint32_t v = values.allocateQubitValue();
         op.getOutputs().set(i, v);
-        values.record_qubit(inst_.qubits[i], v);
+        values.recordQubit(qubits[i], v);
     }
 
     gate.emit(op);
@@ -380,42 +409,45 @@ void PPROp::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
 }
 
 Op::Op(const QkCircuit* circuit, size_t index)
-    : inst_([&] {
+    : instruction([&] {
           QkCircuitInstruction i;
           qk_circuit_get_instruction(circuit, index, &i);
           return i;
       }()),
-      op_([&]() -> std::variant<WellKnownOp, PPROp, MeasureNdOp> {
+      operation([&]() -> std::variant<WellKnownOp, PPROp, MeasureNdOp> {
           QkOperationKind kind = qk_circuit_instruction_kind(circuit, index);
-          if (kind == QkOperationKind_Gate)
-              return WellKnownOp(inst_);
-          if (kind == QkOperationKind_PauliProductRotation)
-              return PPROp(circuit, index, inst_);
-          if (kind == QkOperationKind_Measure)
-              return MeasureNdOp(inst_);
-          std::fprintf(stderr, "QiskitToJeff::Op: unhandled QkOperationKind\n");
-          std::exit(1);
+          if (kind == QkOperationKind_Gate) {
+              return WellKnownOp(instruction);
+          }
+          if (kind == QkOperationKind_PauliProductRotation) {
+              return PPROp(circuit, index, instruction);
+          }
+          if (kind == QkOperationKind_Measure) {
+              return MeasureNdOp(instruction);
+          }
+          jeff_qiskitc::fail("qiskit_to_jeff::Op: unhandled QkOperationKind");
       }()) {}
 
-Op::~Op() { qk_circuit_instruction_clear(&inst_); }
+Op::~Op() { qk_circuit_instruction_clear(&instruction); }
 
-uint32_t Op::num_jeff_ops() const {
-    return std::visit([](const auto& o) { return o.num_jeff_ops(); }, op_);
+uint32_t Op::numJeffOps() const {
+    return std::visit([](const auto& o) { return o.numJeffOps(); }, operation);
 }
 
-uint32_t Op::num_jeff_values() const {
-    return std::visit([](const auto& o) { return o.num_jeff_values(); }, op_);
+uint32_t Op::numJeffValues() const {
+    return std::visit([](const auto& o) { return o.numJeffValues(); }, operation);
 }
 
-void Op::build(capnp::List<jeff::Op>::Builder operations, uint32_t op_start,
+void Op::build(capnp::List<jeff::Op>::Builder operations, uint32_t opStart,
                ValueMap& values) const {
-    std::visit([&](const auto& o) { o.build(operations, op_start, values); }, op_);
+    std::visit([&](const auto& o) { o.build(operations, opStart, values); }, operation);
 }
 
-std::optional<uint32_t> Op::measured_clbit() const {
-    if (std::holds_alternative<MeasureNdOp>(op_))
-        return inst_.clbits[0];
+std::optional<uint32_t> Op::measuredClbit() const {
+    if (std::holds_alternative<MeasureNdOp>(operation)) {
+        return *instruction.clbits;
+    }
     return std::nullopt;
 }
 
-} // namespace QiskitToJeff
+} // namespace qiskit_to_jeff

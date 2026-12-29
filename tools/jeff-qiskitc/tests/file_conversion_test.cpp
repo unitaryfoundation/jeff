@@ -1,6 +1,6 @@
 // Round-trip tests for the .jeff-file wrapper functions:
-// QkCircuit -> qiskitc_to_jeff_file -> (real file on disk) ->
-// jeff_file_to_qiskitc -> QkCircuit, checked instruction-by-instruction
+// QkCircuit -> qiskitCToJeffFile -> (real file on disk) ->
+// jeffFileToQiskitC -> QkCircuit, checked instruction-by-instruction
 // against the original.
 //
 // Unlike circuit_conversion_test.cpp (which round-trips through the
@@ -14,47 +14,49 @@
 #include "test_utils.h"
 
 #include <gtest/gtest.h>
-#include <qiskit.h>
+#include <stdlib.h> // NOLINT(modernize-deprecated-headers) POSIX declares mkstemp here.
 #include <unistd.h>
 
 #include <cerrno>
-#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <string>
 
 namespace jeff_qiskitc_test {
+namespace {
 
 class FileRoundTripTest : public ::testing::TestWithParam<CircuitCase> {
   protected:
     void SetUp() override {
-        char path_template[] = "/tmp/jeff_qiskitc_test_XXXXXX";
-        const int fd = mkstemp(path_template);
+        std::string pathTemplate = "/tmp/jeff_qiskitc_test_XXXXXX";
+        const int fd = mkstemp(pathTemplate.data());
         ASSERT_GE(fd, 0) << "failed to create temp file: " << std::strerror(errno);
         close(fd);
-        path_ = path_template;
+        path = pathTemplate;
     }
 
     // Runs even when the test body returns early from a failed assertion.
     void TearDown() override {
-        if (!path_.empty())
-            unlink(path_.c_str());
+        if (!path.empty()) {
+            unlink(path.c_str());
+        }
     }
 
-    std::string path_;
+    std::string path;
 };
 
 TEST_P(FileRoundTripTest, RoundTripsThroughAFile) {
     const CircuitPtr original = GetParam().build();
 
-    qiskitc_to_jeff_file(original.get(), path_);
+    qiskitCToJeffFile(original.get(), path);
 
-    const CircuitPtr roundtripped(jeff_file_to_qiskitc(path_));
+    const CircuitPtr roundtripped(jeffFileToQiskitC(path));
 
-    expect_same_circuit(original.get(), roundtripped.get());
+    expectSameCircuit(original.get(), roundtripped.get());
 }
 
-INSTANTIATE_TEST_SUITE_P(Circuits, FileRoundTripTest, ::testing::ValuesIn(circuit_cases()),
-                         circuit_case_name);
+INSTANTIATE_TEST_SUITE_P(Circuits, FileRoundTripTest, ::testing::ValuesIn(circuitCases()),
+                         circuitCaseName);
 
+} // namespace
 } // namespace jeff_qiskitc_test
