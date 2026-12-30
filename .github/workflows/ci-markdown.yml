@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: rvben/rumdl@fd5cb6dbca46cf91637c55567dbda6bfcdc20b06 # v0.4.4
         with:
-          version: 0.4.2
+          version: 0.4.4
 
   # This is a meta job to mark successful completion of the required checks,
   # even if they are skipped due to no changes in the relevant files.

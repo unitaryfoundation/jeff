@@ -26,7 +26,6 @@ We publish implementations in the following languages:
 See the [DEVELOPMENT] guide for instructions on how to setup the development
 environment.
 
-[capnp]: https://github.com/unitaryfoundation/jeff/blob/main/impl/capnp/jeff.capnp
 [cpp]: https://github.com/unitaryfoundation/jeff/tree/main/impl/cpp
 [rs]: https://github.com/unitaryfoundation/jeff/tree/main/impl/rs
 [py]: https://github.com/unitaryfoundation/jeff/tree/main/impl/py
