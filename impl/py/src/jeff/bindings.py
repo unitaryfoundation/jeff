@@ -1151,8 +1151,8 @@ class JeffModule:
     def write_out(self, path: str | None = None) -> None:
         """Write the module to a file.
 
-        Calling `refresh` first is optional. Repeated writes of a module built
-        in Python reuse its encoding until the module changes.
+        Calling `refresh` first is optional. Repeated writes of a module built in Python
+        reuse its encoding until the module changes.
         """
         self.refresh()
         builder = self._builder
