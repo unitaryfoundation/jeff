@@ -7,8 +7,6 @@ bits assign vertices to the two sides of the cut.
 Supply `gammas` and `betas` in that order. Each array contains two
 double-precision angles in radians, one per layer.
 
-| Program Type                | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                               | Arb. Size | Composite |
-| --------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------- | --------- | --------- |
-| QAOA with Fixed Repetitions | ✔️       | ❌      | ✔️     | ✔️     | ❌    | ❌    | ❌       | ❌    | [Paper](https://arxiv.org/abs/1411.4028) | ✔️        | ❌        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type                | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                               | arbitrary-size |
+| --------------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ---------------------------------------- | -------------- |
+| QAOA with Fixed Repetitions | ✔️                       | ❌                        | ✔️                     | ✔️                       | ❌                                          | ❌                                  | ❌                       | ❌          | [Paper](https://arxiv.org/abs/1411.4028) | ✔️             |

@@ -7,8 +7,6 @@ Supply `thetas` as an array of `3 * n` double-precision angles in radians,
 ordered by layer and then by qubit. The [full VQE benchmark](../vqe/README.md)
 updates its own angles.
 
-| Program Type                      | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                               | Arb. Size | Composite |
-| --------------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------- | --------- | --------- |
-| VQE Ansatz with Fixed Repetitions | ✔️       | ❌      | ✔️     | ✔️     | ❌    | ❌    | ❌       | ❌    | [Paper](https://arxiv.org/abs/1304.3061) | ✔️        | ❌        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type                      | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                               | arbitrary-size |
+| --------------------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ---------------------------------------- | -------------- |
+| VQE Ansatz with Fixed Repetitions | ✔️                       | ❌                        | ✔️                     | ✔️                       | ❌                                          | ❌                                  | ❌                       | ❌          | [Paper](https://arxiv.org/abs/1304.3061) | ✔️             |

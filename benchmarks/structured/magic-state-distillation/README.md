@@ -6,8 +6,6 @@ Higher levels consume the preceding level's output states through
 measurement-dependent corrections. Separate bits report rejection and the final
 state check.
 
-| Program Type             | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                   | Arb. Size | Composite |
-| ------------------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | -------------------------------------------- | --------- | --------- |
-| Magic State Distillation | ❌       | ❌      | ❌     | ❌     | ❌    | ✔️    | ❌       | ✔️    | [Litinski](https://arxiv.org/abs/1905.06903) | ✔️        | ✔️        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type             | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                   | arbitrary-size |
+| ------------------------ | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | -------------------------------------------- | -------------- |
+| Magic State Distillation | ❌                       | ❌                        | ❌                     | ❌                       | ❌                                          | ✔️                                  | ❌                       | ✔️          | [Litinski](https://arxiv.org/abs/1905.06903) | ✔️             |

@@ -5,8 +5,6 @@ each triple, it allocates an ancilla, computes a partial product, uses it to
 update the target, then uncomputes and frees the ancilla. The target gives the
 parity of the number of triples in state $|111\rangle$.
 
-| Program Type           | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                                                                                   | Arb. Size | Composite |
-| ---------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ------------------------------------------------------------------------------------------------------------ | --------- | --------- |
-| Toffoli-heavy Circuits | ✔️       | ❌      | ✔️     | ❌     | ❌    | ❌    | ✔️       | ❌    | [Podolskii and Sherstov](https://arxiv.org/abs/1711.10661), [Baker et al.](https://arxiv.org/abs/1904.01671) | ✔️        | ❌        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type           | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                | arbitrary-size |
+| ---------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ----------------------------------------- | -------------- |
+| Toffoli-heavy Circuits | ✔️                       | ❌                        | ✔️                     | ❌                       | ❌                                          | ❌                                  | ✔️                       | ❌          | [Paper](https://arxiv.org/abs/1904.01671) | ✔️             |

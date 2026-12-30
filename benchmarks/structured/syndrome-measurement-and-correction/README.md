@@ -5,8 +5,6 @@ This program encodes half of a Bell pair in a repetition code on an odd number
 and corrects the errors. The scans have fixed bounds even when the error limit
 is reached early. A zero result indicates successful recovery.
 
-| Program Type                        | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                                                                    | Arb. Size | Composite |
-| ----------------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | --------------------------------------------------------------------------------------------- | --------- | --------- |
-| Syndrome Measurement and Correction | ✔️       | ❌      | ✔️     | ❌     | ❌    | ✔️    | ❌       | ❌    | [Roffe](https://arxiv.org/abs/1907.11157), [Liepelt et al.](https://arxiv.org/abs/2308.08909) | ✔️        | ✔️        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type                        | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                                                                    | arbitrary-size |
+| ----------------------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | --------------------------------------------------------------------------------------------- | -------------- |
+| Syndrome Measurement and Correction | ✔️                       | ❌                        | ✔️                     | ❌                       | ❌                                          | ✔️                                  | ❌                       | ❌          | [Roffe](https://arxiv.org/abs/1907.11157), [Liepelt et al.](https://arxiv.org/abs/2308.08909) | ✔️             |

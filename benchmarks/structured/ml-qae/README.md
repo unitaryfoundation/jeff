@@ -14,8 +14,6 @@ the maximum-likelihood estimate on the host.
 | 5      | [5, round 0](./ml-qae_5_round_0.jeff) | [5, round 1](./ml-qae_5_round_1.jeff) | [5, round 2](./ml-qae_5_round_2.jeff) |
 | 7      | [7, round 0](./ml-qae_7_round_0.jeff) | [7, round 1](./ml-qae_7_round_1.jeff) | [7, round 2](./ml-qae_7_round_2.jeff) |
 
-| Program Type | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                | Arb. Size | Composite |
-| ------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ----------------------------------------- | --------- | --------- |
-| ML-QAE       | ✔️       | ❌      | ✔️     | ❌     | ❌    | ❌    | ❌       | ❌    | [Paper](https://arxiv.org/abs/1904.10246) | ✔️        | ❌        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                | arbitrary-size |
+| ------------ | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ----------------------------------------- | -------------- |
+| ML-QAE       | ✔️                       | ❌                        | ✔️                     | ❌                       | ❌                                          | ❌                                  | ❌                       | ❌          | [Paper](https://arxiv.org/abs/1904.10246) | ✔️             |

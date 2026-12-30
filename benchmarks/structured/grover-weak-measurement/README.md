@@ -5,8 +5,6 @@ each Grover iteration it weakly measures the marked-state predicate with a probe
 of strength $\kappa=2^{-(n-1)/2}$. Outcome zero leaves the probe ready for
 another iteration. Outcome one ends the search.
 
-| Program Type                          | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                                     | Arb. Size | Composite |
-| ------------------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | -------------------------------------------------------------- | --------- | --------- |
-| Grover's Search with Weak Measurement | ❌       | ✔️      | ❌     | ❌     | ❌    | ✔️    | ❌       | ✔️    | [Andrés-Martínez and Heunen](https://arxiv.org/abs/2009.08832) | ✔️        | ❌        |
-
-[Feature definitions](../README.md#feature-matrix)
+| Program Type                          | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                                                | arbitrary-size |
+| ------------------------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ------------------------------------------------------------------------- | -------------- |
+| Grover's Search with Weak Measurement | ❌                       | ✔️                        | ❌                     | ❌                       | ❌                                          | ✔️                                  | ❌                       | ✔️          | [Paper](https://iopscience.iop.org/article/10.1088/2058-9565/ac47f1/meta) | ✔️             |
