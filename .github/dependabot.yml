@@ -56,7 +56,6 @@ updates:
   - package-ecosystem: "pre-commit"
     directories:
       - "/"
-      - "/tools/jeff-qiskitc"
     schedule:
       interval: "weekly"
     commit-message:

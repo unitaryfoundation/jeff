@@ -33,4 +33,5 @@ markdown: &markdown
 qiskitc: &qiskitc
   - *schema-def
   - ".github/workflows/ci-qiskitc.yml"
+  - ".clang-tidy"
   - "tools/jeff-qiskitc/**"
