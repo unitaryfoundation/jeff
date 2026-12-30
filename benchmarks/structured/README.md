@@ -117,13 +117,17 @@ revision from source and requires a C++20 compiler.
 just generate-benchmarks 9
 ```
 
-Pass one or more values of `n` from 3 through 63. Without arguments,
+Pass one or more sizes `n` of at least 3. Without arguments,
 `just generate-benchmarks` regenerates the checked-in collection using `n = 3`,
 `n = 5`, and `n = 7` where applicable.
 
-The recipe generates three ML-QAE rounds per size. It skips measurement-based
-quantum computation for `n < 5` and syndrome measurement and correction for even
-`n`.
+If MQT Core rejects a size for a benchmark, the recipe reports the reason and
+continues with the others. For example, `n = 64` exceeds the limits for Grover's
+search and controlled modular multiplication.
+
+The recipe generates three ML-QAE rounds per supported size. It skips
+measurement-based quantum computation for `n < 5` and syndrome measurement and
+correction for even `n`.
 
 Every run also generates teleportation, distillation levels 1, 2, and 3, and
 Shor instances for moduli 15, 21, and 35. These programs are independent of `n`.
