@@ -1,77 +1,99 @@
 #include "jeff_qiskitc.h"
 
+#include "capnp/jeff.capnp.h"
 #include "circuit_converter.h"
+#include "error.h"
 #include "gate_converter.h"
 #include "jeff_qiskitc_version.h"
+#include "value_map.h"
 
+#include <capnp/common.h>
 #include <capnp/message.h>
+#include <capnp/serialize.h>
 #include <fcntl.h>
+#include <kj/array.h>
 #include <kj/io.h>
-#include <unistd.h>
+#include <qiskit.h>
 
 #include <cerrno>
-#include <cstdio>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <deque>
 #include <optional>
+#include <string>
 #include <vector>
 
-QkCircuit* jeff_to_qiskitc(jeff::Module::Reader mod) {
+QkCircuit* jeffToQiskitC(jeff::Module::Reader mod) {
+    namespace to_qiskit = jeff_qiskitc::to_qiskit;
+
     jeff::Function::Reader fn = mod.getFunctions()[mod.getEntrypoint()];
     jeff::Function::Definition::Reader def = fn.getDefinition();
     jeff::Region::Reader body = def.getBody();
 
-    JeffToQiskit::ValueMap values(def.getValues().size());
+    to_qiskit::ValueMap values(def.getValues().size());
 
-    uint32_t num_qubits = 0;
-    JeffToQiskit::walk_jeff_ops(body, [&](jeff::Op::Reader op) {
-        num_qubits += JeffToQiskit::Op(op).resource_count().qubits;
-    });
-    uint32_t num_clbits = JeffToQiskit::assign_clbits(def, values);
+    uint32_t numQubits = 0;
+    to_qiskit::walkJeffOps(
+        body, [&](jeff::Op::Reader op) { numQubits += to_qiskit::Op(op).resourceCount().qubits; });
+    uint32_t numClbits = to_qiskit::assignClbits(def, values);
 
-    QkCircuit* circuit = qk_circuit_new(num_qubits, num_clbits);
+    QkCircuit* circuit = qk_circuit_new(numQubits, numClbits);
 
-    JeffToQiskit::walk_jeff_ops(
-        body, [&](jeff::Op::Reader op) { JeffToQiskit::Op(op).build(circuit, values); });
+    to_qiskit::walkJeffOps(body,
+                           [&](jeff::Op::Reader op) { to_qiskit::Op(op).build(circuit, values); });
 
     return circuit;
 }
 
 namespace {
-void build_qiskitc_to_jeff_message(const QkCircuit* circuit, capnp::MessageBuilder& message) {
-    uint32_t num_qubits = qk_circuit_num_qubits(circuit);
-    uint32_t num_clbits = qk_circuit_num_clbits(circuit);
-    size_t num_instructions = qk_circuit_num_instructions(circuit);
+kj::AutoCloseFd openFile(const std::string& path, int flags, const char* context) {
+    // POSIX open takes the creation mode as a variadic argument.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg)
+    const int fd = open(path.c_str(), flags, 0644);
+    if (fd < 0) {
+        jeff_qiskitc::fail("{}: failed to open \"{}\": {}", context, path, std::strerror(errno));
+    }
+    return kj::AutoCloseFd(fd);
+}
 
-    std::deque<QiskitToJeff::Op> ops;
-    std::vector<bool> measured(num_clbits, false);
+void buildQiskitCToJeffMessage(const QkCircuit* circuit, capnp::MessageBuilder& message) {
+    namespace to_jeff = jeff_qiskitc::to_jeff;
 
-    uint32_t num_values = num_qubits; // one alloc-produced Value per qubit
-    uint32_t num_ops = num_qubits;    // one alloc Op per qubit
-    for (size_t i = 0; i < num_instructions; i++) {
-        QiskitToJeff::Op& op = ops.emplace_back(circuit, i);
-        num_values += op.num_jeff_values();
-        num_ops += op.num_jeff_ops();
-        if (std::optional<uint32_t> clbit = op.measured_clbit())
+    uint32_t numQubits = qk_circuit_num_qubits(circuit);
+    uint32_t numClbits = qk_circuit_num_clbits(circuit);
+    size_t numInstructions = qk_circuit_num_instructions(circuit);
+
+    std::deque<to_jeff::Op> ops;
+    std::vector<bool> measured(numClbits, false);
+
+    uint32_t numValues = numQubits; // one alloc-produced Value per qubit
+    uint32_t numOps = numQubits;    // one alloc Op per qubit
+    for (size_t i = 0; i < numInstructions; i++) {
+        to_jeff::Op& op = ops.emplace_back(circuit, i);
+        numValues += op.numJeffValues();
+        numOps += op.numJeffOps();
+        if (std::optional<uint32_t> clbit = op.measuredClbit()) {
             measured.at(*clbit) = true;
+        }
     }
 
     // A clbit no measurement writes still needs an int(1) value among the targets.
-    std::vector<uint32_t> unmeasured_clbits;
-    for (uint32_t c = 0; c < num_clbits; c++) {
-        if (!measured[c])
-            unmeasured_clbits.push_back(c);
+    std::vector<uint32_t> unmeasuredClbits;
+    for (uint32_t c = 0; c < numClbits; c++) {
+        if (!measured[c]) {
+            unmeasuredClbits.push_back(c);
+        }
     }
-    num_values += static_cast<uint32_t>(unmeasured_clbits.size());
-    num_ops += static_cast<uint32_t>(unmeasured_clbits.size());
+    numValues += static_cast<uint32_t>(unmeasuredClbits.size());
+    numOps += static_cast<uint32_t>(unmeasuredClbits.size());
 
-    QkParam* global_phase_param = qk_circuit_global_phase(circuit);
-    double global_phase =
-        QiskitToJeff::read_param(global_phase_param, "qiskitc_to_jeff: global phase");
-    qk_param_free(global_phase_param);
-    if (global_phase != 0.0) {
-        num_values += QiskitToJeff::GlobalPhaseOp::num_jeff_values();
-        num_ops += QiskitToJeff::GlobalPhaseOp::num_jeff_ops();
+    QkParam* globalPhaseParam = qk_circuit_global_phase(circuit);
+    double globalPhase = to_jeff::readParam(globalPhaseParam, "qiskitCToJeff: global phase");
+    qk_param_free(globalPhaseParam);
+    if (globalPhase != 0.0) {
+        numValues += to_jeff::GlobalPhaseOp::numJeffValues();
+        numOps += to_jeff::GlobalPhaseOp::numJeffOps();
     }
 
     jeff::Module::Builder mod = message.initRoot<jeff::Module>();
@@ -89,62 +111,52 @@ void build_qiskitc_to_jeff_message(const QkCircuit* circuit, capnp::MessageBuild
 
     jeff::Region::Builder body = def.initBody();
     body.initSources(0);
-    auto operations = body.initOperations(num_ops);
+    auto operations = body.initOperations(numOps);
 
-    auto values_list = def.initValues(num_values);
-    QiskitToJeff::ValueMap value_map(values_list, num_qubits, num_clbits);
+    auto valuesList = def.initValues(numValues);
+    to_jeff::ValueMap valueMap(valuesList, numQubits, numClbits);
 
-    uint32_t op_idx = 0;
-    for (uint32_t q = 0; q < num_qubits; q++)
-        QiskitToJeff::AllocOp(q).build(operations[op_idx++], value_map);
-    for (uint32_t c : unmeasured_clbits)
-        QiskitToJeff::ClbitInitOp(c).build(operations[op_idx++], value_map);
-    if (global_phase != 0.0) {
-        QiskitToJeff::GlobalPhaseOp(global_phase).build(operations, op_idx, value_map);
-        op_idx += QiskitToJeff::GlobalPhaseOp::num_jeff_ops();
+    uint32_t opIdx = 0;
+    for (uint32_t q = 0; q < numQubits; q++) {
+        to_jeff::AllocOp(q).build(operations[opIdx++], valueMap);
+    }
+    for (uint32_t c : unmeasuredClbits) {
+        to_jeff::ClbitInitOp(c).build(operations[opIdx++], valueMap);
+    }
+    if (globalPhase != 0.0) {
+        to_jeff::GlobalPhaseOp(globalPhase).build(operations, opIdx, valueMap);
+        opIdx += to_jeff::GlobalPhaseOp::numJeffOps();
     }
 
-    for (const QiskitToJeff::Op& op : ops) {
-        op.build(operations, op_idx, value_map);
-        op_idx += op.num_jeff_ops();
+    for (const to_jeff::Op& op : ops) {
+        op.build(operations, opIdx, valueMap);
+        opIdx += op.numJeffOps();
     }
 
-    std::vector<uint32_t> targets = value_map.targets();
+    std::vector<uint32_t> targets = valueMap.targets();
     body.initTargets(static_cast<unsigned int>(targets.size()));
-    for (size_t i = 0; i < targets.size(); i++)
+    for (size_t i = 0; i < targets.size(); i++) {
         body.getTargets().set(i, targets[i]);
+    }
 }
 } // namespace
 
-kj::Array<capnp::word> qiskitc_to_jeff(const QkCircuit* circuit) {
+kj::Array<capnp::word> qiskitCToJeff(const QkCircuit* circuit) {
     capnp::MallocMessageBuilder message;
-    build_qiskitc_to_jeff_message(circuit, message);
+    buildQiskitCToJeffMessage(circuit, message);
     return capnp::messageToFlatArray(message);
 }
 
-QkCircuit* jeff_file_to_qiskitc(const std::string& path) {
-    int fd = open(path.c_str(), O_RDONLY);
-    if (fd < 0) {
-        std::fprintf(stderr, "jeff_file_to_qiskitc: failed to open \"%s\": %s\n", path.c_str(),
-                     std::strerror(errno));
-        std::exit(1);
-    }
-    capnp::StreamFdMessageReader reader{kj::AutoCloseFd(fd)};
+QkCircuit* jeffFileToQiskitC(const std::string& path) {
+    capnp::StreamFdMessageReader reader{openFile(path, O_RDONLY, "jeffFileToQiskitC")};
     jeff::Module::Reader mod = reader.getRoot<jeff::Module>();
-    return jeff_to_qiskitc(mod);
+    return jeffToQiskitC(mod);
 }
 
-void qiskitc_to_jeff_file(const QkCircuit* circuit, const std::string& path) {
+void qiskitCToJeffFile(const QkCircuit* circuit, const std::string& path) {
     capnp::MallocMessageBuilder message;
-    build_qiskitc_to_jeff_message(circuit, message);
+    buildQiskitCToJeffMessage(circuit, message);
 
-    int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) {
-        std::fprintf(stderr, "qiskitc_to_jeff_file: failed to open \"%s\": %s\n", path.c_str(),
-                     std::strerror(errno));
-        std::exit(1);
-    }
-    const kj::AutoCloseFd auto_close_fd(fd);
-
-    capnp::writeMessageToFd(auto_close_fd, message);
+    const auto fd = openFile(path, O_WRONLY | O_CREAT | O_TRUNC, "qiskitCToJeffFile");
+    capnp::writeMessageToFd(fd, message);
 }
