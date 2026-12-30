@@ -1,7 +1,8 @@
 # ghz-linear
 
-This program prepares an `n`-qubit GHZ state. Each iteration applies a `CX` gate
-from `q[i - 1]` to `q[i]` along a chain of neighboring qubits.
+This benchmark program is an implementation of GHZ state preparation that sets
+up a fully entangled state by applying `CX` gates linearly to _nearest neighbor_
+qubits through a `for` loop.
 
 | Program Type                   | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                           | Arb. Size | Composite |
 | ------------------------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------------------- | --------- | --------- |

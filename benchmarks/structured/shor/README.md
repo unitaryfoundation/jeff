@@ -1,7 +1,7 @@
 # shor
 
-Each program implements the order-finding part of Shor's algorithm. The filename
-gives the modulus. The program uses base two and reuses a single query qubit for
+This program implements the order-finding part of Shor's algorithm with base
+two. The filename gives the modulus. The program reuses one query qubit for
 phase estimation. Earlier measurements update the phase correction for later
 iterations.
 

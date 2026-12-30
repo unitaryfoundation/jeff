@@ -1,9 +1,8 @@
 # iqpe
 
-This program estimates the eigenphase $3/16$ (in turns) of a phase gate to `n`
-bits. It uses one eigenstate qubit and one query qubit. Each iteration measures
-and resets the query qubit and updates the next correction angle from the
-result.
+This benchmark program implements Iterative Quantum Phase Estimation (iQPE). It
+estimates the eigenphase $3/16$ in turns to `n` bits with one reused query qubit
+and one eigenstate qubit.
 
 | Program Type                              | StatIter | DynIter | DynIdx | DynVal | CCond    | QCond | DynAlloc | Reuse | References                                      | Arb. Size | Composite |
 | ----------------------------------------- | -------- | ------- | ------ | ------ | -------- | ----- | -------- | ----- | ----------------------------------------------- | --------- | --------- |

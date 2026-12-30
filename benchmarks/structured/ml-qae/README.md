@@ -3,8 +3,10 @@
 These circuits implement maximum-likelihood quantum amplitude estimation
 (ML-QAE) for the all-ones string on `n` qubits. Its initial probability is
 $0.2$. Rounds 0, 1, and 2 apply zero, one, and two Grover iterations,
-respectively. Run all three circuits for the same width independently and fit
-the maximum-likelihood estimate to their counts on the host.
+respectively.
+
+Run the three circuits for the same width independently. Use their counts to fit
+the maximum-likelihood estimate on the host.
 
 | Qubits | Round 0                               | Round 1                               | Round 2                               |
 | ------ | ------------------------------------- | ------------------------------------- | ------------------------------------- |

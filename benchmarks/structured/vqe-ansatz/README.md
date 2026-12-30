@@ -1,10 +1,11 @@
 # vqe-ansatz
 
-This program prepares an `n`-qubit trial state with three layers of $R_y$
-rotations separated by two linear CNOT chains. Supply `thetas` as an array of
-`3 * n` double-precision angles in radians, ordered by layer and then by qubit.
-The program measures the trial state. For an optimization loop inside the
-program, see [VQE](../vqe/README.md).
+This program prepares and measures an `n`-qubit trial state with three layers of
+$R_y$ rotations separated by two linear CNOT chains.
+
+Supply `thetas` as an array of `3 * n` double-precision angles in radians,
+ordered by layer and then by qubit. The [full VQE benchmark](../vqe/README.md)
+updates its own angles.
 
 | Program Type                      | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                               | Arb. Size | Composite |
 | --------------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------- | --------- | --------- |

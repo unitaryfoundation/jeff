@@ -1,8 +1,10 @@
 # iqft
 
-This program implements the semiclassical QFT on an all-zero input with `n`
-result bits. It measures and resets the same qubit in each iteration. Earlier
-measurements update the next correction angle through arithmetic.
+This benchmark program is an implementation of the semiclassical Quantum Fourier
+Transform, called Iterative Quantum Fourier Transform (iQFT) in the benchmark
+table. It measures and resets one qubit per iteration and uses earlier
+measurement results for phase corrections. The size parameter `n` is the number
+of result bits.
 
 | Program Type                               | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                                                 | Arb. Size | Composite |
 | ------------------------------------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | -------------------------------------------------------------------------- | --------- | --------- |

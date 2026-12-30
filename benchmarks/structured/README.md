@@ -1,18 +1,14 @@
 # Structured Benchmark Programs
 
-This collection covers every benchmark in Table IV of
-[Why Are We Unrolling? The Importance of Structured Quantum Programs for Compilation](https://arxiv.org/html/2609.16171v1).
-The two GHZ topologies have separate entries. Use the binary `.jeff` files for
-benchmarking.
+This collection covers the quantum compiler benchmarks in
+[Table IV of the structured quantum programs paper](https://arxiv.org/html/2609.16171v1).
+The two GHZ topologies have separate entries.
 
 ## Benchmark Program Tracker
 
-### Implemented Benchmark Programs
-
-The numbers in the table give the size parameter defined in each program's
-README. Shor's algorithm uses the modulus, and magic state distillation uses the
-number of levels. Teleportation has a fixed size. ML-QAE has three independent
-circuits per size.
+Use the binary `.jeff` files for benchmarking. The numbers in the table identify
+the available sizes. Each program's README describes its size parameter and any
+required inputs, such as the rotation angles for QAOA and the VQE ansatz.
 
 The QC MLIR files are representative examples for **inspection only**. QC is one
 of the MLIR dialects in the

@@ -1,8 +1,8 @@
 # qpe
 
-This program estimates the eigenphase $3/16$ (in turns) of a phase gate using
-`n - 1` query qubits and one eigenstate qubit. It applies the inverse QFT to the
-query register before measurement.
+This benchmark program implements Quantum Phase Estimation (QPE) for a phase
+gate with eigenphase $3/16$ in turns. It uses `n - 1` query qubits and one
+eigenstate qubit.
 
 | Program Type                   | StatIter | DynIter | DynIdx | DynVal | CCond    | QCond | DynAlloc | Reuse | References                                                     | Arb. Size | Composite |
 | ------------------------------ | -------- | ------- | ------ | ------ | -------- | ----- | -------- | ----- | -------------------------------------------------------------- | --------- | --------- |

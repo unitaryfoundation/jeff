@@ -1,7 +1,8 @@
 # qft
 
-This program applies the quantum Fourier transform (QFT) to `n` qubits in the
-all-zero state. It measures the transformed register in conventional bit order.
+This benchmark program is an implementation of the Quantum Fourier Transform
+(QFT) on `n` qubits. It measures the transformed register in conventional bit
+order.
 
 | Program Type                    | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                                     | Arb. Size | Composite |
 | ------------------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | -------------------------------------------------------------- | --------- | --------- |
