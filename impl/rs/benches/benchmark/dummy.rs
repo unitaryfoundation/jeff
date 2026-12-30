@@ -6,7 +6,7 @@ use crate::helper::*;
 // Benchmark functions
 // -----------------------------------------------------------------------------
 
-struct Dummy {
+pub(crate) struct Dummy {
     size: usize,
 }
 impl SizedBenchmark for Dummy {
@@ -23,18 +23,6 @@ impl SizedBenchmark for Dummy {
         std::thread::sleep(std::time::Duration::from_nanos(self.size as u64));
     }
 }
-
-// -----------------------------------------------------------------------------
-// iai_callgrind definitions
-// -----------------------------------------------------------------------------
-
-sized_iai_benchmark!(callgrind_dummy, Dummy);
-
-iai_callgrind::library_benchmark_group!(
-    name = callgrind_group;
-    benchmarks =
-        callgrind_dummy,
-);
 
 // -----------------------------------------------------------------------------
 // Criterion definitions

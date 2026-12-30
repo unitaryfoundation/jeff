@@ -98,11 +98,14 @@ just test-rs
 just test-py
 ```
 
-Run the rust benchmarks with:
+Run the Rust benchmarks with:
 
 ```bash
 cargo bench
 ```
+
+The Callgrind benchmarks require [Valgrind](https://valgrind.org/) and the
+version of `gungraun-runner` that matches `gungraun` in `Cargo.lock`.
 
 Run `just` to see all available commands.
 

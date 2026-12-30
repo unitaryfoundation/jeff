@@ -29,7 +29,7 @@ semver = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true, features = ["html_reports"] }
-iai-callgrind = { workspace = true }
+gungraun = { workspace = true }
 rstest = { workspace = true }
 
 [[bench]]
@@ -37,5 +37,5 @@ name = "criterion"
 harness = false
 
 [[bench]]
-name = "iai"
+name = "gungraun"
 harness = false
