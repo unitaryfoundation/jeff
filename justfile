@@ -62,8 +62,7 @@ update-capnp:
     # Re-encode the test examples
     ./examples/encode_examples.sh
 
-# Omit N to regenerate the complete suite. See benchmarks/structured/README.md
-# for supported sizes and the programs with independent parameters.
+# See benchmarks/structured/README.md for supported sizes.
 [doc('Generate benchmark programs.')]
-generate-benchmarks *N:
-    uv run benchmarks/_recipes/structured/generate.py {{N}}
+generate-benchmarks *n:
+    uv run benchmarks/_recipes/structured/generate.py {{n}}

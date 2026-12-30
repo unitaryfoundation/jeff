@@ -45,129 +45,73 @@ OUTPUT_DIRECTORY = Path(__file__).parents[2] / "structured"
 
 
 def programs(n: int) -> Iterator[tuple[str, QCProgram]]:
-    """Create the scalable structured benchmarks for n."""
+    """Generate the programs with a representative instance at n = 3."""
     yield (
         "block-encoding",
         block_encoding.BlockEncoding(block_encoding.Options(data_qubits=n)).generate(),
     )
     yield "fan-out", fan_out.FanOut(fan_out.Options(controls=n)).generate()
-    yield (
-        "ghz-linear",
-        ghz.GHZ(ghz.Options(qubits=n, topology=ghz.Topology.LINEAR)).generate(),
-    )
-    yield (
-        "ghz-star",
-        ghz.GHZ(ghz.Options(qubits=n, topology=ghz.Topology.STAR)).generate(),
-    )
-    yield (
-        "grover",
-        grover.Grover(grover.Options(marked_bitstring="1" * (n - 1))).generate(),
-    )
-    yield (
-        "grover-weak-measurement",
-        grover_weak_measurement.Grover(
-            grover_weak_measurement.Options(marked_bitstring="1" * (n - 1))
-        ).generate(),
-    )
+
+    yield "ghz-linear", ghz.GHZ(ghz.Options(qubits=n)).generate()
+    star = ghz.Options(qubits=n, topology=ghz.Topology.STAR)
+    yield "ghz-star", ghz.GHZ(star).generate()
+
+    marked = "1" * (n - 1)
+    yield "grover", grover.Grover(grover.Options(marked_bitstring=marked)).generate()
+    weak = grover_weak_measurement.Options(marked_bitstring=marked)
+    yield "grover-weak-measurement", grover_weak_measurement.Grover(weak).generate()
+
+    surface_code = logical_state_preparation.Options(distance=n)
     yield (
         "logical-state-preparation",
-        logical_state_preparation.LogicalStatePreparation(
-            logical_state_preparation.Options(distance=n)
-        ).generate(),
-    )
-    if n >= 5:
-        yield "mbqc", mbqc.MBQC(mbqc.Options(qubits=n)).generate()
-    yield "qaoa", qaoa.QAOA(qaoa.Options(qubits=n, depth=2)).generate()
-    yield (
-        "qft",
-        qft.QFT(
-            qft.Options(
-                qubits=n,
-                period_exponent=n,
-                method=qft.Method.STANDARD,
-            )
-        ).generate(),
-    )
-    yield (
-        "qpe",
-        qpe.QPE(
-            qpe.Options(
-                precision=n - 1,
-                phase=Fraction(3, 16),
-                method=qpe.Method.STANDARD,
-            )
-        ).generate(),
-    )
-    yield (
-        "iqft",
-        qft.QFT(
-            qft.Options(
-                qubits=n,
-                period_exponent=n,
-                method=qft.Method.SEMICLASSICAL,
-            )
-        ).generate(),
-    )
-    yield (
-        "iqpe",
-        qpe.QPE(
-            qpe.Options(
-                precision=n,
-                phase=Fraction(3, 16),
-                method=qpe.Method.ITERATIVE,
-            )
-        ).generate(),
+        logical_state_preparation.LogicalStatePreparation(surface_code).generate(),
     )
     yield (
         "multiplexer",
         multiplexer.Multiplexer(multiplexer.Options(qubits=n)).generate(),
     )
-    yield (
-        "qft-adder-quantum",
-        qft_adder.QFTAdder(
-            qft_adder.Options(
-                addend="+" * n,
-                accumulator=f"{1:0{n}b}",
-                method=qft_adder.Method.REGISTER,
-                overflow=qft_adder.Overflow.WRAP,
-            )
-        ).generate(),
+    yield "qaoa", qaoa.QAOA(qaoa.Options(qubits=n, depth=2)).generate()
+
+    yield "qft", qft.QFT(qft.Options(qubits=n, period_exponent=n)).generate()
+    semiclassical = qft.Options(
+        qubits=n, period_exponent=n, method=qft.Method.SEMICLASSICAL
     )
-    yield (
-        "qft-adder-classical",
-        qft_adder.QFTAdder(
-            qft_adder.Options(
-                addend=f"{5:0{n}b}",
-                accumulator=f"{1:0{n}b}",
-                method=qft_adder.Method.CONSTANT,
-                overflow=qft_adder.Overflow.WRAP,
-            )
-        ).generate(),
+    yield "iqft", qft.QFT(semiclassical).generate()
+
+    phase = Fraction(3, 16)
+    yield "qpe", qpe.QPE(qpe.Options(precision=n - 1, phase=phase)).generate()
+    iterative = qpe.Options(precision=n, phase=phase, method=qpe.Method.ITERATIVE)
+    yield "iqpe", qpe.QPE(iterative).generate()
+
+    accumulator = f"{1:0{n}b}"
+    quantum = qft_adder.Options(addend="+" * n, accumulator=accumulator)
+    classical = qft_adder.Options(
+        addend=f"{5:0{n}b}", accumulator=accumulator, method=qft_adder.Method.CONSTANT
+    )
+    yield "qft-adder-quantum", qft_adder.QFTAdder(quantum).generate()
+    yield "qft-adder-classical", qft_adder.QFTAdder(classical).generate()
+
+    multiplier = modular_multiplier.Options(
+        multiplier=f"{3:0{n}b}",
+        modulus=f"{(1 << (n - 1)) + 1:0{n}b}",
+        multiplicand="+" * n,
+        control="+",
     )
     yield (
         "controlled-multiplication-modulo-n",
-        modular_multiplier.ModularMultiplier(
-            modular_multiplier.Options(
-                multiplier=f"{3:0{n}b}",
-                modulus=f"{(1 << (n - 1)) + 1:0{n}b}",
-                multiplicand="+" * n,
-                control="+",
-            )
-        ).generate(),
+        modular_multiplier.ModularMultiplier(multiplier).generate(),
     )
+
+    retry = repeat_until_success.Options(data_qubits=n)
     yield (
         "repeat-until-success",
-        repeat_until_success.RepeatUntilSuccess(
-            repeat_until_success.Options(data_qubits=n)
-        ).generate(),
+        repeat_until_success.RepeatUntilSuccess(retry).generate(),
     )
     if n % 2:
-        yield (
-            "syndrome-measurement-and-correction",
-            syndrome_measurement_and_correction.SyndromeMeasurementAndCorrection(
-                syndrome_measurement_and_correction.Options(data_qubits=n)
-            ).generate(),
+        code = syndrome_measurement_and_correction.SyndromeMeasurementAndCorrection(
+            syndrome_measurement_and_correction.Options(data_qubits=n)
         )
+        yield "syndrome-measurement-and-correction", code.generate()
     yield (
         "toffoli-heavy",
         toffoli_heavy.ToffoliHeavy(toffoli_heavy.Options(triples=n)).generate(),
@@ -183,7 +127,7 @@ def programs(n: int) -> Iterator[tuple[str, QCProgram]]:
 def write_program(
     slug: str, program: QCProgram, size: int | str | None = None, *, reference: bool
 ) -> None:
-    """Write a binary jeff program and optionally its QC MLIR reference."""
+    """Write the binary program and its optional QC MLIR reference."""
     directory = OUTPUT_DIRECTORY / slug
     directory.mkdir(parents=True, exist_ok=True)
     name = slug if size is None else f"{slug}_{size}"
@@ -195,11 +139,10 @@ def write_program(
 
 
 def main() -> None:
-    """Generate the requested sizes and the examples with independent parameters."""
+    """Generate the requested sizes and the fixed examples."""
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
         "n",
-        metavar="N",
         nargs="*",
         type=int,
         default=[3, 5, 7],
@@ -207,12 +150,15 @@ def main() -> None:
     )
     args = parser.parse_args()
     if any(not 3 <= n <= 63 for n in args.n):
-        parser.error("N must be between 3 and 63")
+        parser.error("n must be between 3 and 63")
 
     for n in args.n:
         for slug, program in programs(n):
-            reference_size = 5 if slug == "mbqc" else 3
-            write_program(slug, program, n, reference=n == reference_size)
+            write_program(slug, program, n, reference=n == 3)
+
+        if n >= 5:
+            cluster = mbqc.MBQC(mbqc.Options(qubits=n))
+            write_program("mbqc", cluster.generate(), n, reference=n == 5)
 
         problem = qae.Problem(good_states=["1" * n], amplitude=0.2)
         for index in range(3):
@@ -232,13 +178,11 @@ def main() -> None:
             levels,
             reference=levels == 2,
         )
+
     for number in (15, 21, 35):
-        write_program(
-            "shor",
-            shor.Shor(shor.Options(number=number)).generate(),
-            number,
-            reference=number == 15,
-        )
+        circuit = shor.Shor(shor.Options(number=number))
+        write_program("shor", circuit.generate(), number, reference=number == 15)
+
     write_program(
         "teleportation", teleportation.Teleportation().generate(), reference=True
     )

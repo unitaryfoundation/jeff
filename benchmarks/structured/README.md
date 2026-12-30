@@ -111,26 +111,22 @@ uses a selection to update the angles from measured energies.
 
 ## Generate Other Sizes
 
-Run the [generation script](../_recipes/structured/generate.py) with
-[`just`](https://just.systems/) and [`uv`](https://docs.astral.sh/uv/) from the
-repository root. The recipe pins an MQT Core revision. The first run builds it
-from source and requires a C++20 compiler.
+Run the [generation script](../_recipes/structured/generate.py) from the
+repository root with [`just`](https://just.systems/) and
+[uv](https://docs.astral.sh/uv/). The first run builds the pinned MQT Core
+revision from source and requires a C++20 compiler.
 
 ```console
 just generate-benchmarks 9
 ```
 
-With no arguments, `just generate-benchmarks` regenerates the entire collection
-including the QC MLIR references. The default sizes are 3, 5, and 7. To select
-other sizes, pass one or more integers from 3 through 63. The common range is
-limited by the register width of the modular multiplier and the search width of
-Grover's algorithm.
+Pass one or more values of `n` from 3 through 63. Without arguments,
+`just generate-benchmarks` regenerates the checked-in collection using `n = 3`,
+`n = 5`, and `n = 7` where applicable.
 
-Measurement-based quantum computation requires at least five qubits. The
-repetition code requires an odd number of data qubits. The recipe skips these
-programs for unsupported sizes. It always generates teleportation, distillation
-levels 1, 2, and 3, and Shor instances for 15, 21, and 35.
+The recipe generates three ML-QAE rounds per size. It skips measurement-based
+quantum computation for `n < 5` and syndrome measurement and correction for even
+`n`.
 
-[QAOA](./qaoa/README.md) and the [VQE ansatz](./vqe-ansatz/README.md) take
-rotation angles as inputs. Their READMEs describe the arrays to supply at
-execution time.
+Every run also generates teleportation, distillation levels 1, 2, and 3, and
+Shor instances for moduli 15, 21, and 35. These programs are independent of `n`.
