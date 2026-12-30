@@ -1,0 +1,19 @@
+# ml-qae
+
+These circuits implement maximum-likelihood quantum amplitude estimation
+(ML-QAE) for the all-ones string on `n` qubits. Its initial probability is
+$0.2$. Rounds 0, 1, and 2 apply zero, one, and two Grover iterations,
+respectively. Run all three circuits for the same width independently and fit
+the maximum-likelihood estimate to their counts on the host.
+
+| Qubits | Round 0                               | Round 1                               | Round 2                               |
+| ------ | ------------------------------------- | ------------------------------------- | ------------------------------------- |
+| 3      | [3, round 0](./ml-qae_3_round_0.jeff) | [3, round 1](./ml-qae_3_round_1.jeff) | [3, round 2](./ml-qae_3_round_2.jeff) |
+| 5      | [5, round 0](./ml-qae_5_round_0.jeff) | [5, round 1](./ml-qae_5_round_1.jeff) | [5, round 2](./ml-qae_5_round_2.jeff) |
+| 7      | [7, round 0](./ml-qae_7_round_0.jeff) | [7, round 1](./ml-qae_7_round_1.jeff) | [7, round 2](./ml-qae_7_round_2.jeff) |
+
+| Program Type | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                | Arb. Size | Composite |
+| ------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ----------------------------------------- | --------- | --------- |
+| ML-QAE       | ✔️       | ❌      | ✔️     | ❌     | ❌    | ❌    | ❌       | ❌    | [Paper](https://arxiv.org/abs/1904.10246) | ✔️        | ❌        |
+
+[Feature definitions](../README.md#feature-matrix)

@@ -1,9 +1,10 @@
 # ghz-linear
 
-This benchmark program is an implementation of GHZ state preparation that sets
-up a fully entangled state by applying `CX` gates linearly to _nearest neighbor_
-qubits through a `for` loop.
+This program prepares an `n`-qubit GHZ state. Each iteration applies a `CX` gate
+from `q[i - 1]` to `q[i]` along a chain of neighboring qubits.
 
-| Program Type                   | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                           | arbitrary-size | composite |
-| ------------------------------ | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ---------------------------------------------------- | -------------- | --------- |
-| GHZ State Preparation (linear) | ✔️                       | ❌                        | ✔️                     | ❌                       | ❌                                          | ❌                                  | ❌                       | ❌          | [Wikipedia](https://en.wikipedia.org/wiki/GHZ_state) | ✔️             | ❌        |
+| Program Type                   | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                                           | Arb. Size | Composite |
+| ------------------------------ | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------------------- | --------- | --------- |
+| GHZ State Preparation (linear) | ✔️       | ❌      | ✔️     | ❌     | ❌    | ❌    | ❌       | ❌    | [Wikipedia](https://en.wikipedia.org/wiki/GHZ_state) | ✔️        | ❌        |
+
+[Feature definitions](../README.md#feature-matrix)

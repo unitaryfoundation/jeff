@@ -1,15 +1,15 @@
 # qpe
 
-This benchmark program is an implementation of Quantum Phase Estimation (QPE)
-with an arbitrary number of qubits. It estimates the phase of a Z-rotation,
-using `n - 1` qubits to store the phase estimate and one target qubit. The given
-size parameter `n` specifies the total number of qubits used, including the
-ancilla qubit.
+This program estimates the eigenphase $3/16$ (in turns) of a phase gate using
+`n - 1` query qubits and one eigenstate qubit. It applies the inverse QFT to the
+query register before measurement.
 
-| Program Type                   | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                                                     | arbitrary-size | composite |
-| ------------------------------ | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | -------------------------------------------------------------- | -------------- | --------- |
-| Quantum Phase Estimation (QPE) | ✔️                       | ❌                        | ✔️                     | ✔️                       | ❌                                          | ❌                                  | ❌                       | ❌          | [Nielsen and Chuang](https://doi.org/10.1017/CBO9780511976667) | ✔️             | ✔️        |
+| Program Type                   | StatIter | DynIter | DynIdx | DynVal | CCond    | QCond | DynAlloc | Reuse | References                                                     | Arb. Size | Composite |
+| ------------------------------ | -------- | ------- | ------ | ------ | -------- | ----- | -------- | ----- | -------------------------------------------------------------- | --------- | --------- |
+| Quantum Phase Estimation (QPE) | ✔️       | ❌      | ✔️     | ✔️     | `select` | ❌    | ❌       | ❌    | [Nielsen and Chuang](https://doi.org/10.1017/CBO9780511976667) | ✔️        | ❌        |
 
 ## Constraints & Concerns
 
 - The size parameter `n` must be at least 2.
+
+[Feature definitions](../README.md#feature-matrix)

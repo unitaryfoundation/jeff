@@ -5,6 +5,8 @@ gadget with $X$ replaced by $X^{\otimes n}$. Each attempt measures and reuses
 one ancilla. After success, the program returns the parity of a
 $Y \otimes X^{\otimes(n-1)}$ measurement on the `n` data qubits.
 
-| Program Type         | statically-bounded loops | dynamically-bounded loops | dynamic qubit indexing | dynamic classical values | conditionals on originally classical values | conditionals on measurement results | dynamic qubit allocation | qubit reuse | references                               | arbitrary-size | composite |
-| -------------------- | ------------------------ | ------------------------- | ---------------------- | ------------------------ | ------------------------------------------- | ----------------------------------- | ------------------------ | ----------- | ---------------------------------------- | -------------- | --------- |
-| Repeat-Until-Success | ✔️                       | ✔️                        | ✔️                     | ❌                       | ❌                                          | ✔️                                  | ❌                       | ✔️          | [Paper](https://arxiv.org/abs/1311.1074) | ✔️             | ✔️        |
+| Program Type         | StatIter | DynIter | DynIdx | DynVal | CCond | QCond | DynAlloc | Reuse | References                               | Arb. Size | Composite |
+| -------------------- | -------- | ------- | ------ | ------ | ----- | ----- | -------- | ----- | ---------------------------------------- | --------- | --------- |
+| Repeat-Until-Success | ✔️       | ✔️      | ✔️     | ❌     | ❌    | ✔️    | ❌       | ✔️    | [Paper](https://arxiv.org/abs/1311.1074) | ✔️        | ✔️        |
+
+[Feature definitions](../README.md#feature-matrix)
