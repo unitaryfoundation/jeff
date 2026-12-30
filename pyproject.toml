@@ -8,7 +8,7 @@ lint = [
     "ruff~=0.17.8",
     "mypy~=2.5",
     "nb-clean~=6.0.0",
-    "rumdl==0.4.2",
+    "rumdl==0.4.4",
 ]
 test = [
     "ipykernel~=7.4",
@@ -37,6 +37,9 @@ line-length = 80
 code-blocks = false
 reflow = true
 reflow-mode = "normalize"
+
+[tool.rumdl.MD052]
+shortcut-syntax = true
 
 [tool.rumdl.MD060]
 enabled = true
