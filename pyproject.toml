@@ -4,8 +4,8 @@ members = ["impl/py"]
 [dependency-groups]
 dev = [{ include-group = "lint" }, { include-group = "test" }]
 lint = [
-    "pre-commit~=4.3",
-    "ruff~=0.17.6",
+    "pre-commit~=4.7",
+    "ruff~=0.17.8",
     "mypy~=2.5",
     "nb-clean~=6.0.0",
     "rumdl==0.4.2",
