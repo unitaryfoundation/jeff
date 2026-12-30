@@ -55,9 +55,9 @@ checksum = "5dd9dc738b7a8311c7ade152424974d8115f2cdad61e8dab8dac9f2362298510"
 
 [[package]]
 name = "capnp"
-version = "0.28.6"
+version = "0.28.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cbf2df5db1760ea8ca173720f3363ae7cf64294f9216faf6f6b0b8aee5f0cefb"
+checksum = "6327aed1a7a5629d43e6851aa54dd8e6753180d78b04e577520eaff375530f3e"
 dependencies = [
  "embedded-io",
 ]
