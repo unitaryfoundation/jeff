@@ -4,16 +4,18 @@
 
 #include <qiskit.h>
 
+#include <array>
 #include <cstdint>
-#include <map>
-#include <memory>
-#include <string>
-#include <unordered_map>
+#include <span>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
 
-inline const std::unordered_map<jeff::WellKnownGate, QkGate> WellKnownToQkGateMap = {
+namespace jeff_qiskitc {
+
+using WellKnownGateEntry = std::pair<jeff::WellKnownGate, QkGate>;
+inline constexpr auto WELL_KNOWN_GATES = std::to_array<WellKnownGateEntry>({
     {jeff::WellKnownGate::GPHASE, QkGate_GlobalPhase},
     {jeff::WellKnownGate::I, QkGate_I},
     {jeff::WellKnownGate::X, QkGate_X},
@@ -28,32 +30,18 @@ inline const std::unordered_map<jeff::WellKnownGate, QkGate> WellKnownToQkGateMa
     {jeff::WellKnownGate::H, QkGate_H},
     {jeff::WellKnownGate::U, QkGate_U},
     {jeff::WellKnownGate::SWAP, QkGate_Swap},
-};
-
-inline const std::unordered_map<QkGate, jeff::WellKnownGate> QkGateToWellKnownMap = [] {
-    std::unordered_map<QkGate, jeff::WellKnownGate> reverse;
-    for (const auto& [well_known, qk_gate] : WellKnownToQkGateMap) {
-        reverse.emplace(qk_gate, well_known);
-    }
-    return reverse;
-}();
+});
 
 // Well-known gates whose adjoint is a different QkGate. Every other well-known gate is either
 // self-inverse or inverted by negating its parameters, so it keeps its QkGate.
-inline const std::unordered_map<QkGate, QkGate> AdjointQkGateMap = {
+using AdjointGateEntry = std::pair<QkGate, QkGate>;
+inline constexpr auto ADJOINT_GATES = std::to_array<AdjointGateEntry>({
     {QkGate_S, QkGate_Sdg},
     {QkGate_T, QkGate_Tdg},
-};
+});
 
-inline const std::unordered_map<QkGate, QkGate> QkGateToAdjointMap = [] {
-    std::unordered_map<QkGate, QkGate> reverse;
-    for (const auto& [qk_gate, adjoint_gate] : AdjointQkGateMap) {
-        reverse.emplace(adjoint_gate, qk_gate);
-    }
-    return reverse;
-}();
-
-inline const std::map<std::pair<uint8_t, QkGate>, QkGate> ControlledQkGateMap = {
+using ControlledGateEntry = std::pair<std::pair<uint8_t, QkGate>, QkGate>;
+inline constexpr auto CONTROLLED_GATES = std::to_array<ControlledGateEntry>({
     {{1, QkGate_H}, QkGate_CH},         {{1, QkGate_X}, QkGate_CX},
     {{1, QkGate_Y}, QkGate_CY},         {{1, QkGate_Z}, QkGate_CZ},
     {{1, QkGate_Phase}, QkGate_CPhase}, {{1, QkGate_RX}, QkGate_CRX},
@@ -64,17 +52,10 @@ inline const std::map<std::pair<uint8_t, QkGate>, QkGate> ControlledQkGateMap = 
     {{1, QkGate_Swap}, QkGate_CSwap},   {{2, QkGate_X}, QkGate_CCX},
     {{2, QkGate_Z}, QkGate_CCZ},        {{3, QkGate_X}, QkGate_C3X},
     {{3, QkGate_SX}, QkGate_C3SX},
-};
+});
 
-inline const std::map<QkGate, std::pair<uint8_t, QkGate>> QkGateToControlledMap = [] {
-    std::map<QkGate, std::pair<uint8_t, QkGate>> reverse;
-    for (const auto& [key, controlled_gate] : ControlledQkGateMap) {
-        reverse.emplace(controlled_gate, key);
-    }
-    return reverse;
-}();
-
-inline const std::unordered_map<std::string, QkGate> NameToQkGateMap = {
+using GateNameEntry = std::pair<std::string_view, QkGate>;
+inline constexpr auto GATE_NAMES = std::to_array<GateNameEntry>({
     {"global_phase", QkGate_GlobalPhase},
     {"h", QkGate_H},
     {"id", QkGate_I},
@@ -110,88 +91,84 @@ inline const std::unordered_map<std::string, QkGate> NameToQkGateMap = {
     {"ccz", QkGate_CCZ},
     {"mcx", QkGate_C3X},
     {"c3sx", QkGate_C3SX},
-};
+});
 
-namespace JeffToQiskit {
+} // namespace jeff_qiskitc
+
+namespace jeff_qiskitc::to_qiskit {
 
 class WellKnownGate {
   public:
     explicit WellKnownGate(jeff::QubitGate::Reader gate);
 
-    void operand_counts(uint32_t* num_qubits, uint32_t* num_params) const;
+    void operandCounts(uint32_t* numQubits, uint32_t* numParams) const;
 
-    bool to_gate(QkGate* gate) const;
+    bool toGate(QkGate* gate) const;
 
     void emit(QkCircuit* circuit, std::vector<uint32_t> qubits, std::vector<double> params) const;
 
   private:
-    jeff::QubitGate::Reader gate_;
+    jeff::QubitGate::Reader sourceGate;
 
     // The QkGate for this gate without its controls. A jeff controlled gate takes the same
     // float inputs as its uncontrolled form.
-    bool uncontrolled_gate(QkGate* gate) const;
+    bool uncontrolledGate(QkGate* gate) const;
 
-    void apply_adjoint(std::vector<double>& params) const;
+    void applyAdjoint(std::vector<double>& params) const;
 };
 
 class PauliProductRotationGate {
   public:
     explicit PauliProductRotationGate(jeff::QubitGate::Reader gate);
 
-    void operand_counts(uint32_t* num_qubits, uint32_t* num_params) const;
+    void operandCounts(uint32_t* numQubits, uint32_t* numParams) const;
 
-    void emit(QkCircuit* circuit, std::vector<uint32_t> qubits, std::vector<double> params) const;
+    void emit(QkCircuit* circuit, const std::vector<uint32_t>& qubits,
+              const std::vector<double>& params) const;
 
   private:
-    jeff::QubitGate::Reader gate_;
-    struct PauliRotation {
-        std::unique_ptr<bool[]> z;
-        std::unique_ptr<bool[]> x;
-        std::unique_ptr<QkParam, decltype(&qk_param_free)> angle;
-        QkPauliProductRotation rotation;
-    };
-    PauliRotation to_gate(const std::vector<double>& params) const;
+    jeff::QubitGate::Reader sourceGate;
 };
 
 class QubitGate {
   public:
     explicit QubitGate(jeff::QubitGate::Reader gate);
 
-    void operand_counts(uint32_t* num_qubits, uint32_t* num_params) const;
+    void operandCounts(uint32_t* numQubits, uint32_t* numParams) const;
 
     void emit(QkCircuit* circuit, std::vector<uint32_t> qubits, std::vector<double> params) const;
 
   private:
-    std::variant<WellKnownGate, PauliProductRotationGate> gate_;
+    std::variant<WellKnownGate, PauliProductRotationGate> sourceGate;
 };
 
-} // namespace JeffToQiskit
+} // namespace jeff_qiskitc::to_qiskit
 
-namespace QiskitToJeff {
+namespace jeff_qiskitc::to_jeff {
 
 // Converts a Qiskit gate parameter to the numeric value jeff stores. Symbolic (unbound)
 // parameters have no jeff equivalent and are rejected.
-double read_param(const QkParam* param, const char* context);
+double readParam(const QkParam* param, const char* context);
 
 class WellKnownGate {
   public:
     explicit WellKnownGate(QkGate gate);
 
     // Number of float inputs jeff's gate takes. For CU this is 3: Qiskit's fourth parameter is
-    // the phase returned by control_phase.
-    uint32_t num_params() const;
+    // the phase returned by controlPhase.
+    [[nodiscard]] uint32_t numParams() const;
 
     // The phase Qiskit applies only when the controls are |1>: CU's γ, and 0 for every other
     // gate. jeff's controlled u has no such phase, so it is emitted as a separate r1 on the
     // control qubit.
-    double control_phase(const QkParam* const* params) const;
+    [[nodiscard]] double controlPhase(std::span<const QkParam* const> params) const;
 
-    bool to_gate(jeff::QubitGate::Builder gate) const;
+    [[nodiscard]] bool toGate(jeff::QubitGate::Builder gate) const;
 
     void emit(jeff::Op::Builder op) const;
 
   private:
-    QkGate gate_;
+    QkGate sourceGate;
 };
 
 class PauliProductRotationGate {
@@ -199,14 +176,12 @@ class PauliProductRotationGate {
     explicit PauliProductRotationGate(const QkPauliProductRotation& gate);
 
     // The rotation angle in jeff's convention.
-    double angle() const;
-
-    bool to_gate(jeff::QubitGate::Builder gate) const;
+    [[nodiscard]] double angle() const;
 
     void emit(jeff::Op::Builder op) const;
 
   private:
-    const QkPauliProductRotation* gate_;
+    const QkPauliProductRotation* sourceGate;
 };
 
-} // namespace QiskitToJeff
+} // namespace jeff_qiskitc::to_jeff

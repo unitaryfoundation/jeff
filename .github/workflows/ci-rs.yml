@@ -132,7 +132,7 @@ jobs:
           toolchain: "nightly"
           components: llvm-tools-preview
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-llvm-cov
       - name: Run tests with coverage instrumentation
@@ -144,7 +144,7 @@ jobs:
       - name: Upload coverage to codecov.io
         # TODO: Setup Covecov.io coverage reporting
         if: false
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
         with:
           files: impl/coverage.json
           name: rust

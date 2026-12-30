@@ -2,7 +2,7 @@
 
 #include "capnp/jeff.capnp.h"
 
-#include <capnp/serialize.h>
+#include <capnp/common.h>
 #include <kj/array.h>
 #include <qiskit.h>
 
@@ -38,7 +38,7 @@
  *   counts as 1.
  * - Unsupported operations are reported on stderr and terminate the process.
  */
-QkCircuit* jeff_to_qiskitc(jeff::Module::Reader mod);
+QkCircuit* jeffToQiskitC(jeff::Module::Reader mod);
 
 /**
  * @brief Convert a Qiskit circuit into a serialized jeff module.
@@ -59,7 +59,7 @@ QkCircuit* jeff_to_qiskitc(jeff::Module::Reader mod);
  * - Symbolic (unbound) parameters are not supported.
  * - Unsupported instructions are reported on stderr and terminate the process.
  */
-kj::Array<capnp::word> qiskitc_to_jeff(const QkCircuit* circuit);
+kj::Array<capnp::word> qiskitCToJeff(const QkCircuit* circuit);
 
 /**
  * @brief Convert the entrypoint function of a .jeff file into a Qiskit circuit.
@@ -67,10 +67,10 @@ kj::Array<capnp::word> qiskitc_to_jeff(const QkCircuit* circuit);
  * @return An owned circuit, which the caller must release with `qk_circuit_free`.
  *
  * @details
- * Shares the conversion limitations of `jeff_to_qiskitc`. A file that cannot be opened is
+ * Shares the conversion limitations of `jeffToQiskitC`. A file that cannot be opened is
  * reported on stderr and terminates the process.
  */
-QkCircuit* jeff_file_to_qiskitc(const std::string& path);
+QkCircuit* jeffFileToQiskitC(const std::string& path);
 
 /**
  * @brief Convert a Qiskit circuit into a jeff module and write it to a .jeff file.
@@ -78,7 +78,7 @@ QkCircuit* jeff_file_to_qiskitc(const std::string& path);
  * @param path The path to the .jeff file, which is created or truncated.
  *
  * @details
- * Shares the conversion limitations of `qiskitc_to_jeff`. A file that cannot be opened is
+ * Shares the conversion limitations of `qiskitCToJeff`. A file that cannot be opened is
  * reported on stderr and terminates the process.
  */
-void qiskitc_to_jeff_file(const QkCircuit* circuit, const std::string& path);
+void qiskitCToJeffFile(const QkCircuit* circuit, const std::string& path);
