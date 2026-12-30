@@ -10,74 +10,74 @@ module {
     %c0 = arith.constant 0 : index
     %alloc = memref.alloc() {mqt.register_name = "addend"} : memref<3x!qc.qubit>
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
-      qc.h %2 : !qc.qubit
+      %q_4 = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
+      qc.h %q_4 : !qc.qubit
     }
     %alloc_3 = memref.alloc() {mqt.register_name = "sum"} : memref<3x!qc.qubit>
-    %0 = memref.load %alloc_3[%c0] : memref<3x!qc.qubit>
-    qc.x %0 : !qc.qubit
-    %1 = cbit.alloc(#cbit.init<zero>) {mqt.register_name = "result"} : !cbit.reg<6>
+    %q = memref.load %alloc_3[%c0] : memref<3x!qc.qubit>
+    qc.x %q : !qc.qubit
+    %result = cbit.alloc(#cbit.init<zero>) {mqt.register_name = "result"} : !cbit.reg<6>
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = arith.subi %c2, %arg0 : index
-      %3 = memref.load %alloc_3[%2] : memref<3x!qc.qubit>
-      qc.h %3 : !qc.qubit
-      %4 = arith.subi %c1, %arg0 : index
-      %5 = scf.for %arg1 = %c0 to %2 step %c1 iter_args(%arg2 = %cst_2) -> (f64) {
-        %6 = arith.subi %4, %arg1 : index
-        %7 = memref.load %alloc_3[%6] : memref<3x!qc.qubit>
-        %8 = memref.load %alloc_3[%2] : memref<3x!qc.qubit>
-        qc.ctrl(%7) targets (%arg3 = %8) {
-          qc.p(%arg2) %arg3 : !qc.qubit
+      %0 = arith.subi %c2, %arg0 : index
+      %q_4 = memref.load %alloc_3[%0] : memref<3x!qc.qubit>
+      qc.h %q_4 : !qc.qubit
+      %1 = arith.subi %c1, %arg0 : index
+      %2 = scf.for %arg1 = %c0 to %0 step %c1 iter_args(%arg2 = %cst_2) -> (f64) {
+        %3 = arith.subi %1, %arg1 : index
+        %q_5 = memref.load %alloc_3[%3] : memref<3x!qc.qubit>
+        %q_6 = memref.load %alloc_3[%0] : memref<3x!qc.qubit>
+        qc.ctrl(%q_5) targets (%q_7 = %q_6) {
+          qc.p(%arg2) %q_7 : !qc.qubit
           qc.yield
         } : {!qc.qubit}, {!qc.qubit}
-        %9 = arith.mulf %arg2, %cst_1 : f64
-        scf.yield %9 : f64
+        %4 = arith.mulf %arg2, %cst_1 : f64
+        scf.yield %4 : f64
       }
     }
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = arith.subi %c2, %arg0 : index
-      %3 = arith.subi %c3, %arg0 : index
-      %4 = scf.for %arg1 = %c0 to %3 step %c1 iter_args(%arg2 = %cst_0) -> (f64) {
-        %5 = arith.subi %2, %arg1 : index
-        %6 = memref.load %alloc[%5] : memref<3x!qc.qubit>
-        %7 = memref.load %alloc_3[%2] : memref<3x!qc.qubit>
-        qc.ctrl(%6) targets (%arg3 = %7) {
-          qc.p(%arg2) %arg3 : !qc.qubit
+      %0 = arith.subi %c2, %arg0 : index
+      %1 = arith.subi %c3, %arg0 : index
+      %2 = scf.for %arg1 = %c0 to %1 step %c1 iter_args(%arg2 = %cst_0) -> (f64) {
+        %3 = arith.subi %0, %arg1 : index
+        %q_4 = memref.load %alloc[%3] : memref<3x!qc.qubit>
+        %q_5 = memref.load %alloc_3[%0] : memref<3x!qc.qubit>
+        qc.ctrl(%q_4) targets (%q_6 = %q_5) {
+          qc.p(%arg2) %q_6 : !qc.qubit
           qc.yield
         } : {!qc.qubit}, {!qc.qubit}
-        %8 = arith.mulf %arg2, %cst_1 : f64
-        scf.yield %8 : f64
+        %4 = arith.mulf %arg2, %cst_1 : f64
+        scf.yield %4 : f64
       }
     }
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = arith.subi %arg0, %c1 : index
-      %3 = scf.for %arg1 = %c0 to %arg0 step %c1 iter_args(%arg2 = %cst) -> (f64) {
-        %5 = arith.subi %2, %arg1 : index
-        %6 = memref.load %alloc_3[%5] : memref<3x!qc.qubit>
-        %7 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
-        qc.ctrl(%6) targets (%arg3 = %7) {
-          qc.p(%arg2) %arg3 : !qc.qubit
+      %0 = arith.subi %arg0, %c1 : index
+      %1 = scf.for %arg1 = %c0 to %arg0 step %c1 iter_args(%arg2 = %cst) -> (f64) {
+        %2 = arith.subi %0, %arg1 : index
+        %q_5 = memref.load %alloc_3[%2] : memref<3x!qc.qubit>
+        %q_6 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
+        qc.ctrl(%q_5) targets (%q_7 = %q_6) {
+          qc.p(%arg2) %q_7 : !qc.qubit
           qc.yield
         } : {!qc.qubit}, {!qc.qubit}
-        %8 = arith.mulf %arg2, %cst_1 : f64
-        scf.yield %8 : f64
+        %3 = arith.mulf %arg2, %cst_1 : f64
+        scf.yield %3 : f64
       }
-      %4 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
-      qc.h %4 : !qc.qubit
+      %q_4 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
+      qc.h %q_4 : !qc.qubit
     }
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
-      %3 = qc.measure %2 : !qc.qubit -> i1
-      cbit.store %3, %1[%arg0] : !cbit.reg<6>
+      %q_4 = memref.load %alloc_3[%arg0] : memref<3x!qc.qubit>
+      %b = qc.measure %q_4 : !qc.qubit -> i1
+      cbit.store %b, %result[%arg0] : !cbit.reg<6>
     }
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %2 = arith.addi %arg0, %c3 : index
-      %3 = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
-      %4 = qc.measure %3 : !qc.qubit -> i1
-      cbit.store %4, %1[%2] : !cbit.reg<6>
+      %0 = arith.addi %arg0, %c3 : index
+      %q_4 = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
+      %b = qc.measure %q_4 : !qc.qubit -> i1
+      cbit.store %b, %result[%0] : !cbit.reg<6>
     }
     memref.dealloc %alloc : memref<3x!qc.qubit>
     memref.dealloc %alloc_3 : memref<3x!qc.qubit>
-    return %1 : !cbit.reg<6>
+    return %result : !cbit.reg<6>
   }
 }

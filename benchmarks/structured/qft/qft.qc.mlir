@@ -7,31 +7,31 @@ module {
     %c1 = arith.constant 1 : index
     %c3 = arith.constant 3 : index
     %alloc = memref.alloc() {mqt.register_name = "query"} : memref<3x!qc.qubit>
-    %0 = cbit.alloc(#cbit.init<zero>) {mqt.register_name = "result"} : !cbit.reg<3>
+    %result = cbit.alloc(#cbit.init<zero>) {mqt.register_name = "result"} : !cbit.reg<3>
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %1 = arith.subi %c2, %arg0 : index
-      %2 = memref.load %alloc[%1] : memref<3x!qc.qubit>
-      qc.h %2 : !qc.qubit
-      %3 = arith.subi %c1, %arg0 : index
-      %4 = scf.for %arg1 = %c0 to %1 step %c1 iter_args(%arg2 = %cst_0) -> (f64) {
-        %5 = arith.subi %3, %arg1 : index
-        %6 = memref.load %alloc[%5] : memref<3x!qc.qubit>
-        %7 = memref.load %alloc[%1] : memref<3x!qc.qubit>
-        qc.ctrl(%6) targets (%arg3 = %7) {
-          qc.p(%arg2) %arg3 : !qc.qubit
+      %0 = arith.subi %c2, %arg0 : index
+      %q = memref.load %alloc[%0] : memref<3x!qc.qubit>
+      qc.h %q : !qc.qubit
+      %1 = arith.subi %c1, %arg0 : index
+      %2 = scf.for %arg1 = %c0 to %0 step %c1 iter_args(%arg2 = %cst_0) -> (f64) {
+        %3 = arith.subi %1, %arg1 : index
+        %q_1 = memref.load %alloc[%3] : memref<3x!qc.qubit>
+        %q_2 = memref.load %alloc[%0] : memref<3x!qc.qubit>
+        qc.ctrl(%q_1) targets (%q_3 = %q_2) {
+          qc.p(%arg2) %q_3 : !qc.qubit
           qc.yield
         } : {!qc.qubit}, {!qc.qubit}
-        %8 = arith.mulf %arg2, %cst : f64
-        scf.yield %8 : f64
+        %4 = arith.mulf %arg2, %cst : f64
+        scf.yield %4 : f64
       }
     }
     scf.for %arg0 = %c0 to %c3 step %c1 {
-      %1 = arith.subi %c2, %arg0 : index
-      %2 = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
-      %3 = qc.measure %2 : !qc.qubit -> i1
-      cbit.store %3, %0[%1] : !cbit.reg<3>
+      %0 = arith.subi %c2, %arg0 : index
+      %q = memref.load %alloc[%arg0] : memref<3x!qc.qubit>
+      %b = qc.measure %q : !qc.qubit -> i1
+      cbit.store %b, %result[%0] : !cbit.reg<3>
     }
     memref.dealloc %alloc : memref<3x!qc.qubit>
-    return %0 : !cbit.reg<3>
+    return %result : !cbit.reg<3>
   }
 }
