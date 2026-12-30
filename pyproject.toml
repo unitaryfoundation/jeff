@@ -38,6 +38,9 @@ code-blocks = false
 reflow = true
 reflow-mode = "normalize"
 
+[tool.rumdl.MD052]
+shortcut-syntax = true
+
 [tool.rumdl.MD060]
 enabled = true
 

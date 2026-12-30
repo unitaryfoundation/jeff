@@ -10,7 +10,7 @@ The package major versions match the `jeff` version they implement.
 The serialization schema is defined using the
 [Cap'n Proto](https://capnproto.org) serialization protocol.
 
-See the [capnp](capnp) directory for the schema definition.
+See the [capnp] directory for the schema definition.
 
 Although the current implementation is in Cap'n Proto, we may consider switching
 to protobuf in the future.
@@ -26,6 +26,7 @@ We publish implementations in the following languages:
 See the [DEVELOPMENT] guide for instructions on how to setup the development
 environment.
 
+[capnp]: https://github.com/unitaryfoundation/jeff/tree/main/impl/capnp
 [cpp]: https://github.com/unitaryfoundation/jeff/tree/main/impl/cpp
 [rs]: https://github.com/unitaryfoundation/jeff/tree/main/impl/rs
 [py]: https://github.com/unitaryfoundation/jeff/tree/main/impl/py
