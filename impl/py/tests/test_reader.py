@@ -121,6 +121,24 @@ def test_function_decl_reads_back(tmp_path: Path) -> None:
     assert func.function_type == ([QubitType()], [QubitType()])
 
 
+def test_repeated_writes(tmp_path: Path) -> None:
+    main = FunctionDef(
+        name="main", body=JeffRegion(sources=[], targets=[], operations=[])
+    )
+    module = JeffModule([main])
+    path = tmp_path / "module.jeff"
+    module.write_out(str(path))
+    module.write_out(str(path))
+
+    copy = tmp_path / "copy.jeff"
+    load_module(path).write_out(str(copy))
+    assert load_module(copy)[0].name == "main"
+
+    main.name = "renamed"
+    module.write_out(str(path))
+    assert load_module(path)[0].name == "renamed"
+
+
 def test_switch_without_default_reads_back() -> None:
     index = JeffValue(IntType(8))
     switch = switch_case(index, [], [JeffRegion(sources=[], targets=[], operations=[])])

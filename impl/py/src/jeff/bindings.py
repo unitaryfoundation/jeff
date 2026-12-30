@@ -1060,6 +1060,7 @@ class JeffModule:
 
     _is_dirty: bool
     _raw_data: schema.Module = None
+    _builder: Any | None = None
 
     # cached attributes
     _functions: list[JeffFunc] = _Empty
@@ -1124,8 +1125,7 @@ class JeffModule:
         if not self.is_dirty:
             return
 
-        # Reusing an existing message is a bad idea as any new allocations will leave the old ones
-        # in the message, bloating its size.
+        # Encode edits in a fresh message so replaced fields don't take up space.
         new_data = schema.Module.new_message()
 
         _strings = self._compute_strings()
@@ -1144,17 +1144,25 @@ class JeffModule:
         new_data.tool = self.tool
         new_data.toolVersion = self.tool_version
 
+        self._builder = new_data
         self._raw_data = new_data.as_reader()
         self._mark_clean()
 
-    def write_out(self, path: str | None = None):
-        """Write out the program to file. Only available on the module object as the root node.
-        Automatically calls `refresh` before writing.
+    def write_out(self, path: str | None = None) -> None:
+        """Write the module to a file.
+
+        Calling `refresh` first is optional. Repeated writes of a module built in Python
+        reuse its encoding until the module changes.
         """
         self.refresh()
+        builder = self._builder
+        if builder is None:
+            builder = self._raw_data.as_builder()
 
         with open(path, "wb") as f:
-            self._raw_data.as_builder().write(f)
+            builder.write(f)
+            # Repeated writes are safe because edits replace the builder.
+            builder.clear_write_flag()
 
     # settable fields
 

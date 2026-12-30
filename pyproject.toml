@@ -22,6 +22,13 @@ test = [
 [tool.mypy]
 strict = true
 
+[tool.pytest]
+filterwarnings = [
+    "error",
+    # pytest-notebook 0.11.0 cannot format union types in its own docstrings.
+    'ignore:Field .* type could not be converted:UserWarning:pytest_notebook\.utils$',
+]
+
 [tool.rumdl]
 # Changelog files are auto-generated
 exclude = ["**/CHANGELOG.md"]
