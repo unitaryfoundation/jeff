@@ -3,7 +3,7 @@
 # /// script
 # requires-python = ">=3.11.5"
 # dependencies = [
-#     "mqt-core @ git+https://github.com/munich-quantum-toolkit/core.git@d8edebb29bfd97664d4dc8a30257d38604f3d995",
+#     "mqt-core @ git+https://github.com/munich-quantum-toolkit/core.git@a2eb17965f39852e90833b35560994d4d1993a3b",
 # ]
 # ///
 

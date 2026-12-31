@@ -160,15 +160,10 @@ module {
   }
   func.func private @distill_15_to_1_level_2(%q: !qc.qubit, %q_0: !qc.qubit, %q_1: !qc.qubit, %q_2: !qc.qubit, %q_3: !qc.qubit, %q_4: !qc.qubit, %q_5: !qc.qubit, %q_6: !qc.qubit, %q_7: !qc.qubit, %q_8: !qc.qubit) -> i1 {
     %true = arith.constant true
-    qc.reset %q : !qc.qubit
     qc.h %q : !qc.qubit
-    qc.reset %q_0 : !qc.qubit
     qc.h %q_0 : !qc.qubit
-    qc.reset %q_1 : !qc.qubit
     qc.h %q_1 : !qc.qubit
-    qc.reset %q_2 : !qc.qubit
     qc.h %q_2 : !qc.qubit
-    qc.reset %q_3 : !qc.qubit
     qc.h %q_3 : !qc.qubit
     %0 = call @distill_15_to_1_level_1(%q_4, %q_5, %q_6, %q_7, %q_8) : (!qc.qubit, !qc.qubit, !qc.qubit, !qc.qubit, !qc.qubit) -> i1
     qc.ctrl(%q_0) targets (%q_27 = %q_4) {
@@ -496,12 +491,7 @@ module {
     qc.h %q : !qc.qubit
     %b = qc.measure %q : !qc.qubit -> i1
     cbit.store %b, %result[%c0] : !cbit.reg<2>
-    qc.reset %q : !qc.qubit
-    scf.if %0 {
-      qc.x %q : !qc.qubit
-    }
-    %b_9 = qc.measure %q : !qc.qubit -> i1
-    cbit.store %b_9, %result[%c1] : !cbit.reg<2>
+    cbit.store %0, %result[%c1] : !cbit.reg<2>
     memref.dealloc %alloc : memref<10x!qc.qubit>
     return %result : !cbit.reg<2>
   }
