@@ -62,11 +62,7 @@ update-capnp:
     # Re-encode the test examples
     ./examples/encode_examples.sh
 
-# Generate benchmark programs.
-#
-# The positional arguments select values of `n >= 3`. Without arguments, the
-# recipe recreates the checked-in programs for `n = 3`, `n = 5`, and `n = 7`. The
-# benchmark READMEs explain how each family interprets `n`.
+# See benchmarks/structured/README.md for supported sizes.
 [doc('Generate benchmark programs.')]
-generate-benchmarks *N:
-    uv run benchmarks/_recipes/structured/generate.py {{N}}
+generate-benchmarks *n:
+    uv run benchmarks/_recipes/structured/generate.py {{n}}
