@@ -1,5 +1,5 @@
 //! Traits to simplify the definition of benchmarks for both criterion and
-//! iai_callgrind runners.
+//! Gungraun runners.
 #![allow(unused)]
 
 /// A parametric-size benchmark.
@@ -25,14 +25,14 @@ pub trait SizedBenchmark: Sized {
 
     /// Initialize the benchmark with the smallest size defined in the `sizes` method.
     ///
-    /// Used for iai_callgrind benchmarks.
+    /// Used for Gungraun benchmarks.
     fn small() -> Self {
         Self::setup(Self::sizes().iter().min().copied().unwrap())
     }
 
     /// Initialize the benchmark with the biggest size defined in the `sizes` method.
     ///
-    /// Used for iai_callgrind benchmarks.
+    /// Used for Gungraun benchmarks.
     fn big() -> Self {
         Self::setup(Self::sizes().iter().max().copied().unwrap())
     }
@@ -86,7 +86,7 @@ pub trait SizedBenchmarkWithInput: Sized {
     /// Initialize the benchmark with the smallest size defined in the `sizes` method,
     /// and prepare the state for a single test run.
     ///
-    /// Used for iai_callgrind benchmarks.
+    /// Used for Gungraun benchmarks.
     fn small() -> (Self, Self::State) {
         let size = Self::sizes().iter().min().copied().unwrap();
         let benchmark = Self::setup(size);
@@ -97,7 +97,7 @@ pub trait SizedBenchmarkWithInput: Sized {
     /// Initialize the benchmark with the biggest size defined in the `sizes` method,
     /// and prepare the state for a single test run.
     ///
-    /// Used for iai_callgrind benchmarks.
+    /// Used for Gungraun benchmarks.
     fn big() -> (Self, Self::State) {
         let size = Self::sizes().iter().max().copied().unwrap();
         let benchmark = Self::setup(size);
@@ -126,10 +126,10 @@ pub trait SizedBenchmarkWithInput: Sized {
     }
 }
 
-/// Helper to define the benchmark functions for iai_callgrind.
+/// Helper to define the benchmark functions for Gungraun.
 ///
 /// Will generate a namespace to use in the `benchmarks` argument to
-/// `iai_callgrind::library_benchmark_group!` / `binary_benchmark_group!`.
+/// `gungraun::library_benchmark_group!` / `binary_benchmark_group!`.
 ///
 /// Two benchmark instances will be generated:
 /// - A "small" benchmark with the smallest size defined in the `sizes` method.
@@ -137,24 +137,24 @@ pub trait SizedBenchmarkWithInput: Sized {
 ///
 /// # Arguments
 /// - `$namespace`: A unique namespace for the benchmark function, to be passed
-///   to the iai group macro.
+///   to the Gungraun group macro.
 /// - `$sized_benchmark`: The path to the SizedBenchmark implementer.
-macro_rules! sized_iai_benchmark {
+macro_rules! sized_gungraun_benchmark {
     ($namespace:ident, $sized_benchmark:path) => {
-        #[iai_callgrind::library_benchmark]
+        #[gungraun::library_benchmark]
         #[bench::small($sized_benchmark::small())]
         #[bench::big($sized_benchmark::big())]
-        fn $namespace(benchmark: impl crate::helper::traits::SizedBenchmark) {
+        fn $namespace(benchmark: $sized_benchmark) {
             std::hint::black_box(benchmark.run());
         }
     };
 }
-pub(crate) use sized_iai_benchmark;
+pub(crate) use sized_gungraun_benchmark;
 
-/// Helper to define the benchmark functions for iai_callgrind.
+/// Helper to define the benchmark functions for Gungraun.
 ///
 /// Will generate a namespace to use in the `benchmarks` argument to
-/// `iai_callgrind::library_benchmark_group!` / `binary_benchmark_group!`.
+/// `gungraun::library_benchmark_group!` / `binary_benchmark_group!`.
 ///
 /// Two benchmark instances will be generated:
 /// - A "small" benchmark with the smallest size defined in the `sizes` method.
@@ -162,11 +162,11 @@ pub(crate) use sized_iai_benchmark;
 ///
 /// # Arguments
 /// - `$namespace`: A unique namespace for the benchmark function, to be passed
-///   to the iai group macro.
+///   to the Gungraun group macro.
 /// - `$sized_benchmark`: The path to the SizedBenchmark implementer.
-macro_rules! sized_iai_benchmark_with_input {
+macro_rules! sized_gungraun_benchmark_with_input {
     ($namespace:ident, $sized_benchmark:path) => {
-        #[iai_callgrind::library_benchmark]
+        #[gungraun::library_benchmark]
         #[bench::small($sized_benchmark::small())]
         #[bench::big($sized_benchmark::big())]
         fn $namespace<Bench: crate::helper::traits::SizedBenchmarkWithInput>(
@@ -177,4 +177,4 @@ macro_rules! sized_iai_benchmark_with_input {
         }
     };
 }
-pub(crate) use sized_iai_benchmark_with_input;
+pub(crate) use sized_gungraun_benchmark_with_input;
